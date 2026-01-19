@@ -3,6 +3,7 @@ package com.patil.gbg.entities;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
 
 import java.util.Date;
 
@@ -31,6 +32,7 @@ public class User {
     @Column(nullable = true, length = 10)
     private String mobile_number;
 
-    @Column(nullable = false)
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
     private Date created_at;
 }
