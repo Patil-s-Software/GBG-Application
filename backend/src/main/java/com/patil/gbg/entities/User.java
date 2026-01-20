@@ -17,8 +17,11 @@ public class User {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private long id;
 
-    @Column(nullable = false)
+    @Column(nullable = false, unique = true)
     private String email;
+
+    @Column(nullable = false, unique = true)
+    private String username;
 
     @Column(nullable = false)
     private String password;
@@ -29,7 +32,7 @@ public class User {
     @Column(nullable = false)
     private String avatar_url;
 
-    @Column(nullable = true, length = 10)
+    @Column(nullable = true, length = 10, unique = true)
     private String mobile_number;
 
     @CreationTimestamp
