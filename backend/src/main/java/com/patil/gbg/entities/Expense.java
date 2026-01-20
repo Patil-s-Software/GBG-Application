@@ -1,0 +1,45 @@
+package com.patil.gbg.entities;
+import jakarta.annotation.Nullable;
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import org.hibernate.annotations.CreationTimestamp;
+import java.math.BigDecimal;
+import java.util.Date;
+import java.util.List;
+
+@Entity
+@AllArgsConstructor
+@Data
+@Table(name = "expenses")
+public class Expense {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "expense_id")
+    private Long id;
+
+    @Column(nullable = false)
+    private  Long payer_id;
+
+    @Column(nullable = false)
+    private Long group_id;
+
+    @Column(nullable = false)
+    private BigDecimal amount;
+
+    @Column(nullable = false)
+    private String description;;
+
+    @Column(nullable = false)
+    private String split_type;
+
+    @CreationTimestamp
+    @Column(nullable = false,updatable = false)
+    private Date created_at;
+
+    // Relationship One Expense has Many Splits
+    @OneToMany(mappedBy = "expense", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<Split> splits;
+
+}
