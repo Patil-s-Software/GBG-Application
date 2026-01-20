@@ -15,7 +15,7 @@ import java.util.Date;
 public class JwtUtil {
 
     @Value("${jwt.secret}")
-    private final String SECRET = "mysecretkeymysecretkeymysecretkeymysecretkey"; // min 32 chars
+    private String SECRET;
 
     @Value("${jwt.expiration}")
     private long expiration;
