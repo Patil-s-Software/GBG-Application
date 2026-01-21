@@ -1,9 +1,10 @@
 package com.patil.gbg.service;
+import com.patil.gbg.dto.RegisterDto;
 import com.patil.gbg.dto.UserDto;
 
 public interface UserService {
 
-    UserDto createUser(UserDto user);
+    UserDto createUser(RegisterDto registerDto);
 
     UserDto updateUser(UserDto userDto,Long userId);
 
