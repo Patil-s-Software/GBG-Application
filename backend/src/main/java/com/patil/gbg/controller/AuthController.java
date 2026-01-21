@@ -1,11 +1,15 @@
 package com.patil.gbg.controller;
 
 import com.patil.gbg.dto.AuthRequest;
+import com.patil.gbg.dto.UserDto;
 import com.patil.gbg.entities.User;
 import com.patil.gbg.repository.UserRepository;
 import com.patil.gbg.security.CustomUserDetails;
 import com.patil.gbg.security.JwtUtil;
+import com.patil.gbg.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -29,11 +33,14 @@ public class AuthController {
     @Autowired
     private JwtUtil jwtUtil;
 
+    @Autowired
+    private UserService userService;
+
     @PostMapping("/register")
-    public String register(@RequestBody User user) {
-        user.setPassword(passwordEncoder.encode(user.getPassword()));
-        userRepository.save(user);
-        return "User registered";
+    public ResponseEntity<UserDto> createUser(@RequestBody UserDto userDto){
+        UserDto createdUserDto=this.userService.createUser(userDto);
+
+        return new ResponseEntity<>(createdUserDto, HttpStatus.CREATED);
     }
 
 
