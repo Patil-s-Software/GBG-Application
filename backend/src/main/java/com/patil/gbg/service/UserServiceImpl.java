@@ -1,5 +1,6 @@
 package com.patil.gbg.service;
 
+import com.patil.gbg.dto.RegisterDto;
 import com.patil.gbg.dto.UserDto;
 import com.patil.gbg.entities.User;
 import com.patil.gbg.exceptions.ResourceNotFoundException;
@@ -26,13 +27,17 @@ public class UserServiceImpl implements UserService{
     }
 
     @Override
-    public UserDto createUser(UserDto userDto) {
+    public UserDto createUser(RegisterDto registerDto) {
 
-        User user = userDtoToUser(userDto);
+        User user = new User();
+
+        user.setEmail(registerDto.getEmail());
+        user.setFull_name(registerDto.getFull_name());
+
         user.setAvatar_url("default-pic.svg");
-        user.setUsername(user.getEmail());
+        user.setUsername(registerDto.getEmail());
 
-        user.setPassword(passwordEncoder.encode(user.getPassword()));
+        user.setPassword(passwordEncoder.encode(registerDto.getPassword()));
 
         User savedUser = userRepository.save(user);
 
@@ -91,8 +96,6 @@ public class UserServiceImpl implements UserService{
         User user = new User();
 
         user.setEmail(userdto.getEmail());
-        user.setUsername(userdto.getUsername());
-        user.setPassword(userdto.getPassword());
         user.setFull_name(userdto.getFull_name());
         user.setAvatar_url(userdto.getAvatar_url());
         user.setMobile_number(userdto.getMobile_number());
@@ -106,8 +109,6 @@ public class UserServiceImpl implements UserService{
         UserDto userDto = new UserDto();
 
         userDto.setEmail(user.getEmail());
-        userDto.setUsername(user.getUsername());
-        userDto.setPassword(user.getPassword());
         userDto.setFull_name(user.getFull_name());
         userDto.setAvatar_url(user.getAvatar_url());
         userDto.setMobile_number(user.getMobile_number());

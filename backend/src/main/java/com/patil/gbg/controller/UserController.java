@@ -4,6 +4,7 @@ import com.patil.gbg.dto.ApiResponse;
 import com.patil.gbg.dto.UserDto;
 import com.patil.gbg.service.UserService;
 import com.patil.gbg.util.LoggedInUserProvider;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,7 +18,7 @@ public class UserController {
     private UserService userService;
 
     @PatchMapping
-    public ResponseEntity<UserDto> updateUser(@RequestBody UserDto userDto) {
+    public ResponseEntity<UserDto> updateUser(@Valid @RequestBody UserDto userDto) {
 
         Long userId = LoggedInUserProvider.getUserId();
         UserDto updateuser = userService.updateUser(userDto, userId);

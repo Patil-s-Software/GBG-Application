@@ -1,12 +1,16 @@
 package com.patil.gbg.controller;
 
 import com.patil.gbg.dto.AuthRequest;
+import com.patil.gbg.dto.RegisterDto;
 import com.patil.gbg.dto.UserDto;
 import com.patil.gbg.entities.User;
+import com.patil.gbg.exceptions.DuplicateResourceException;
+import com.patil.gbg.exceptions.ResourceNotFoundException;
 import com.patil.gbg.repository.UserRepository;
 import com.patil.gbg.security.CustomUserDetails;
 import com.patil.gbg.security.JwtUtil;
 import com.patil.gbg.service.UserService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -37,8 +41,13 @@ public class AuthController {
     private UserService userService;
 
     @PostMapping("/register")
-    public ResponseEntity<UserDto> createUser(@RequestBody UserDto userDto){
-        UserDto createdUserDto=this.userService.createUser(userDto);
+    public ResponseEntity<UserDto> createUser(@Valid @RequestBody RegisterDto registerDto){
+
+        if(userRepository.existsByUsername(registerDto.getEmail()))
+        {
+            throw new DuplicateResourceException("Email", registerDto.getEmail());
+        }
+        UserDto createdUserDto=this.userService.createUser(registerDto);
 
         return new ResponseEntity<>(createdUserDto, HttpStatus.CREATED);
     }
