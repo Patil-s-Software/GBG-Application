@@ -219,7 +219,7 @@ const LoginForm = () => {
                             <input
                                 id="email"
                                 type="email"
-                                placeholder="name@company.com"
+                                placeholder="Enter your email"
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
                                 onFocus={() => handleInputFocus(emailFieldRef)}

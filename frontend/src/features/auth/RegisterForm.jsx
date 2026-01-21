@@ -255,7 +255,7 @@ const RegisterForm = () => {
                                 id="fullName"
                                 name="fullName"
                                 type="text"
-                                placeholder="Alice Smith"
+                                placeholder="Enter your name"
                                 value={formData.fullName}
                                 onChange={handleChange}
                                 onFocus={() => handleInputFocus(nameFieldRef)}
@@ -277,7 +277,7 @@ const RegisterForm = () => {
                                 id="email"
                                 name="email"
                                 type="email"
-                                placeholder="alice@example.com"
+                                placeholder="Enter your email"
                                 value={formData.email}
                                 onChange={handleChange}
                                 onFocus={() => handleInputFocus(emailFieldRef)}
