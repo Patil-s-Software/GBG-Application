@@ -30,7 +30,8 @@ public class User {
     @Column(nullable = false)
     private String full_name;
 
-    @Column(nullable = false)
+    @Column(nullable = false,
+            columnDefinition = "varchar(255) default 'default-avatar.svg'")
     private String avatar_url;
 
     @Column(nullable = true, length = 10, unique = true)

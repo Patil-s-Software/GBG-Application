@@ -34,7 +34,6 @@ public class UserServiceImpl implements UserService{
         user.setEmail(registerDto.getEmail());
         user.setFull_name(registerDto.getFull_name());
 
-        user.setAvatar_url("default-pic.svg");
         user.setUsername(registerDto.getEmail());
 
         user.setPassword(passwordEncoder.encode(registerDto.getPassword()));
