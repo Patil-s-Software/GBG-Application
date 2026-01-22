@@ -1,21 +1,62 @@
+// src/features/dashboard/Dashboard.jsx
+import React, { useEffect, useState } from 'react';
+import { useAuth } from '../../context/AuthContext';
+import { getDashboardData } from '../../services/dashboardService';
+
+// Import Components
+import DashboardStats from '../../components/common/DashboardStats';
+import SettlementList from '../../components/common/SettlementList';
+import ActivityFeed from '../../components/common/ActivityFeed';
+import ActiveGroups from '../../components/common/ActiveGroups'; // (Assumed you create this similarly)
 
 const Dashboard = () => {
+    const { user } = useAuth();
+    const [data, setData] = useState(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const fetchData = async () => {
+            try {
+                // In Sprint 3, this API will return the structure we defined
+                const result = await getDashboardData();
+                setData(result);
+            } catch (error) {
+                console.error("Dashboard load failed", error);
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchData();
+    }, []);
+
+    if (loading) return <div className="text-center mt-5"><div className="spinner-border text-primary"></div></div>;
+
     return (
-        <div className="container-fluid">
-            {/* Header Section */}
-            <div className="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-                <h1 className="h2">Dashboard</h1>
+        <div className="container-fluid py-4">
+            {/* Header */}
+            <div className="mb-4">
+                <h2 className="fw-bold">Hello, {user?.full_name?.split(' ')[0]}! 👋</h2>
+                <p className="text-muted">Here is your financial overview.</p>
             </div>
 
-            {/* Content Row */}
-            <div className="row">
-                {/* CARD 2: Different Background */}
-                <div className="col-md-6 col-lg-4 mb-4">
-                    {/* 'bg-body-tertiary' is light gray in Light Mode, and slightly lighter dark in Dark Mode */}
-                    <div className="p-4 rounded-3 bg-body-tertiary border h-100">
-                        <h4>Coming Soon</h4>
-                        <button className="btn btn-outline-primary">Dashboard</button>
-                    </div>
+            {/* 1. Stats Row */}
+            <DashboardStats balance={data?.balance} />
+
+            <div className="row g-4">
+                {/* Left Column (Main Content) */}
+                <div className="col-lg-8">
+                    {/* 2. Settlement List (High Priority) */}
+                    <SettlementList debts={data?.debts} />
+                    
+                    {/* 3. Active Groups Grid */}
+                    <h5 className="fw-bold mb-3">Your Groups</h5>
+                    <ActiveGroups groups={data?.groups} />
+                </div>
+
+                {/* Right Column (Side Content) */}
+                <div className="col-lg-4">
+                    {/* 4. Activity Feed */}
+                    <ActivityFeed activities={data?.recentActivity} />
                 </div>
             </div>
         </div>
