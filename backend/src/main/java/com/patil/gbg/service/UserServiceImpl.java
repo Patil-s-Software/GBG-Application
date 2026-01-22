@@ -15,8 +15,6 @@ public class UserServiceImpl implements UserService{
 
     private UserRepository userRepository;
 
-    private static final String DEFAULT_AVATAR= "default-pic.svg";
-
     @Autowired
     private PasswordEncoder passwordEncoder;
 
@@ -36,8 +34,6 @@ public class UserServiceImpl implements UserService{
         user.setEmail(registerDto.getEmail());
         user.setFull_name(registerDto.getFull_name());
 
-        if(user.getAvatar_url() == null)
-            user.setAvatar_url(DEFAULT_AVATAR);
         user.setUsername(registerDto.getEmail());
 
         user.setPassword(passwordEncoder.encode(registerDto.getPassword()));
