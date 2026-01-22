@@ -137,7 +137,7 @@ const LoginForm = () => {
 
         try {
             await login(email, password);
-            // setUser(user);
+
             // Success animation - fade out
             gsap.to(formCardRef.current, {
                 scale: 0.95,
