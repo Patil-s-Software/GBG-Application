@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import Logo from '../common/Logo';
 
 const Navbar = ({ onToggleSidebar }) => {
     const { user, logout } = useAuth();
@@ -23,10 +24,8 @@ const Navbar = ({ onToggleSidebar }) => {
                 </button>
 
                 {/* 2. Brand */}
-                <Link className="navbar-brand fw-bold text-primary" to="/dashboard">
-                    GBG <span className="text-secondary fs-6">| Expense Tracker</span>
-                </Link>
-
+                <Logo/>
+                <span className="text-secondary fs-6">| Expense Tracker</span>
                 {/* 3. Right Side: User Profile */}
                 <div className="ms-auto d-flex align-items-center">
                     {user ? (

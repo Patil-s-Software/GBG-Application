@@ -1,24 +1,39 @@
-import api from './api'; // The axios interceptor file we made earlier
+import api from "./api"; // axios instance with interceptor
 
+// ---------------- LOGIN ----------------
 export const login = async (username, password) => {
-    const response = await api.post('/auth/login', { username, password });
-    if (response.data) {
-        localStorage.setItem('token', response.data);
+    const response = await api.post("/auth/login", { username, password });
+
+    const { token } = response.data;
+
+    if (token) {
+        localStorage.setItem("token", token);
     }
+
     return response.data;
 };
 
+// ---------------- REGISTER ----------------
 export const register = async (userData) => {
-    // userData = { fullName, email, password }
-    const response = await api.post('/auth/register', userData);
-    return response.data;
+    return (await api.post("/auth/register", userData)).data;
 };
 
+// ---------------- LOGOUT ----------------
 export const logout = () => {
-    localStorage.removeItem('token');
+    localStorage.removeItem("token");
 };
 
-export const getCurrentUser = () => {
-    // Optional: Decode JWT here if you need user details immediately
-    return localStorage.getItem('token');
+// // ---------------- GET CURRENT USER ----------------
+// export const getCurrentUser = async () => {
+//     const response = await api.get("/users");
+//     return response.data;
+// };
+
+// ---------------- TOKEN UTILS ----------------
+export const getToken = () => {
+    return localStorage.getItem("token");
+};
+
+export const isLoggedIn = () => {
+    return !!localStorage.getItem("token");
 };

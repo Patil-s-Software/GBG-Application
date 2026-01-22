@@ -137,7 +137,7 @@ const LoginForm = () => {
 
         try {
             await login(email, password);
-            
+            // setUser(user);
             // Success animation - fade out
             gsap.to(formCardRef.current, {
                 scale: 0.95,
@@ -265,7 +265,7 @@ const LoginForm = () => {
                     {/* Remember & Forgot */}
                     <div className={styles.formOptions} ref={linksRef}>
                         <label className={styles.rememberCheckbox}>
-                            <input type="checkbox" />
+                            <input type="checkbox" aria-label="remember-me"/>
                             <span>Remember me</span>
                         </label>
                         <Link to="/forgot-password" className={styles.forgotLink}>Forgot password?</Link>

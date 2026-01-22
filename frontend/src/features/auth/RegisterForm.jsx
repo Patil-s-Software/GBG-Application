@@ -346,7 +346,7 @@ const RegisterForm = () => {
                     {/* Terms & Conditions */}
                     <div className={styles.termsSection} ref={linksRef}>
                         <label className={styles.termsCheckbox}>
-                            <input type="checkbox" required />
+                            <input type="checkbox" required aria-label="terms"/>
                             <span>
                                 I agree to the{' '}
                                 <Link to="/terms" className={styles.termsLink}>Terms & Conditions</Link>
