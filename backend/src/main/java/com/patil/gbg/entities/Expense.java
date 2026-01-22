@@ -1,4 +1,5 @@
 package com.patil.gbg.entities;
+import com.patil.gbg.enums.ExpenseCategory;
 import jakarta.annotation.Nullable;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -31,8 +32,9 @@ public class Expense {
     @Column(nullable = false)
     private String description;;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private String split_type;
+    private ExpenseCategory expenseCategory;
 
     @CreationTimestamp
     @Column(nullable = false,updatable = false)
@@ -41,5 +43,7 @@ public class Expense {
     // Relationship One Expense has Many Splits
     @OneToMany(mappedBy = "expense", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Split> splits;
+
+
 
 }
