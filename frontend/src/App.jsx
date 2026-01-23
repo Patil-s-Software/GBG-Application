@@ -8,6 +8,7 @@ import Dashboard from './features/dashboard/Dashboard';
 import Layout from './components/layout/Layout';
 import 'bootstrap/dist/css/bootstrap.min.css'; 
 import 'bootstrap-icons/font/bootstrap-icons.css';
+import GroupList from './components/common/GroupList';
 
 function App() {
   return (
@@ -32,7 +33,8 @@ function App() {
                 </ThemeProvider>
             }>
                 <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/groups" element={<div>Groups Page (Coming Soon)</div>} />
+                <Route path="/groups" element={<GroupList />} />
+                <Route path="/groups/:id" element={<>Comming soon</>} />
             </Route>
           </Route>
 
