@@ -9,6 +9,7 @@ import Layout from './components/layout/Layout';
 import 'bootstrap/dist/css/bootstrap.min.css'; 
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import GroupList from './components/common/GroupList';
+import GroupDetails from './features/groups/GroupDetails';
 
 function App() {
   return (
@@ -34,7 +35,7 @@ function App() {
             }>
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/groups" element={<GroupList />} />
-                <Route path="/groups/:id" element={<>Comming soon</>} />
+                <Route path="/groups/:id" element={<GroupDetails/>} />
             </Route>
           </Route>
 
