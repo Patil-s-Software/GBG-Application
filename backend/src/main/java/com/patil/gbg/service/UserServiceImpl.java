@@ -5,6 +5,7 @@ import com.patil.gbg.dto.UserDto;
 import com.patil.gbg.entities.User;
 import com.patil.gbg.exceptions.ResourceNotFoundException;
 import com.patil.gbg.repository.UserRepository;
+import com.patil.gbg.util.ConvertDto;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.stereotype.Service;
@@ -13,6 +14,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @Service
 public class UserServiceImpl implements UserService{
 
+    @Autowired
     private UserRepository userRepository;
 
     @Autowired
@@ -40,7 +42,7 @@ public class UserServiceImpl implements UserService{
 
         User savedUser = userRepository.save(user);
 
-        return userToUserdto(savedUser);
+        return ConvertDto.userToUserdto(savedUser);
 
     }
 
@@ -59,16 +61,16 @@ public class UserServiceImpl implements UserService{
         if(userDto.getMobile_number() != null)
             user.setMobile_number(userDto.getMobile_number());
 
-        return userToUserdto(userRepository.save(user));
+        return ConvertDto.userToUserdto(userRepository.save(user));
     }
 
-    @Override
+
     public UserDto getUserById(Long userId) {
 
         User user = userRepository.findById(userId)
                 .orElseThrow(()-> new ResourceNotFoundException("User", "Id", userId));
 
-        return userToUserdto(user);
+        return ConvertDto.userToUserdto(user);
     }
 
 
@@ -90,29 +92,6 @@ public class UserServiceImpl implements UserService{
         userRepository.delete(user);
     }
 
-    public User userDtoToUser(UserDto userdto){
 
-        User user = new User();
-
-        user.setEmail(userdto.getEmail());
-        user.setFull_name(userdto.getFull_name());
-        user.setAvatar_url(userdto.getAvatar_url());
-        user.setMobile_number(userdto.getMobile_number());
-
-        return user;
-
-    }
-
-    public UserDto userToUserdto(User user){
-
-        UserDto userDto = new UserDto();
-
-        userDto.setEmail(user.getEmail());
-        userDto.setFull_name(user.getFull_name());
-        userDto.setAvatar_url(user.getAvatar_url());
-        userDto.setMobile_number(user.getMobile_number());
-
-        return userDto;
-    }
 
 }

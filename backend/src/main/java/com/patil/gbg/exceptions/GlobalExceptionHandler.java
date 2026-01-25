@@ -33,13 +33,23 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<Map<String, String>>(resp, HttpStatus.BAD_REQUEST);
     }
 
+//    @ExceptionHandler(DuplicateResourceException.class)
+//    public ResponseEntity<Map<String, String>> duplicateResourceExceptionHandler(DuplicateResourceException ex){
+//
+//        Map<String, String> resp= new HashMap<>();
+//        resp.put("email", ex.getMessage());
+//
+//        return new ResponseEntity<Map<String, String>>(resp, HttpStatus.NOT_FOUND); // HttpStatus.NOT_FOUND is wrong for duplicates → Correct status: 409 CONFLICT
+//    }
+
+    //need to changes ...below is correct code ..more simplified for global not just email
+
     @ExceptionHandler(DuplicateResourceException.class)
-    public ResponseEntity<Map<String, String>> duplicateResourceExceptionHandler(DuplicateResourceException ex){
+    public ResponseEntity<ApiResponse> duplicateResourceExceptionHandler(
+            DuplicateResourceException ex) {
 
-        Map<String, String> resp= new HashMap<>();
-        resp.put("email", ex.getMessage());
-
-        return new ResponseEntity<Map<String, String>>(resp, HttpStatus.NOT_FOUND);
+        ApiResponse response = new ApiResponse(ex.getMessage(), false);
+        return new ResponseEntity<>(response, HttpStatus.CONFLICT);
     }
 
 }

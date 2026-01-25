@@ -28,7 +28,7 @@ public class Group {
     private String cover_photo_url;
 
     @Column(nullable = false)
-    private Long created_by;
+    private Long createdBy;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
