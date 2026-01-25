@@ -1,0 +1,35 @@
+package com.patil.gbg.util;
+
+import com.patil.gbg.dto.UserDto;
+import com.patil.gbg.entities.User;
+import org.springframework.stereotype.Component;
+
+@Component
+public class ConvertDto {
+
+    public static User userDtoToUser(UserDto userdto){
+
+        User user = new User();
+
+        user.setEmail(userdto.getEmail());
+        user.setFull_name(userdto.getFull_name());
+        user.setAvatar_url(userdto.getAvatar_url());
+        user.setMobile_number(userdto.getMobile_number());
+
+        return user;
+
+    }
+
+    public static UserDto userToUserdto(User user){
+
+        UserDto userDto = new UserDto();
+
+        userDto.setEmail(user.getEmail());
+        userDto.setFull_name(user.getFull_name());
+        userDto.setAvatar_url(user.getAvatar_url());
+        userDto.setMobile_number(user.getMobile_number());
+
+        return userDto;
+    }
+
+}

@@ -1,6 +1,7 @@
 package com.patil.gbg.service;
 import com.patil.gbg.dto.RegisterDto;
 import com.patil.gbg.dto.UserDto;
+import com.patil.gbg.entities.User;
 
 public interface UserService {
 
@@ -8,10 +9,9 @@ public interface UserService {
 
     UserDto updateUser(UserDto userDto,Long userId);
 
-    UserDto getUserById(Long userId);
-
     //List<UserDto> getAllUser();
 
     void deleteUser(Long userId);
 
+    User getUserById(Long userId);
 }
