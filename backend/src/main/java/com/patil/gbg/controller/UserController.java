@@ -40,7 +40,7 @@ public class UserController {
     public ResponseEntity<UserDto> getSingleUsers(){
 
         Long userId = LoggedInUserProvider.getUserId();
-        return ResponseEntity.ok(convertDto.userToUserdto(userService.getUserById(userId)));
+        return ResponseEntity.ok(userService.getUserById(userId));
     }
 
 //    @GetMapping("/{userID}")

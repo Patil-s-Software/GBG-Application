@@ -4,6 +4,7 @@ import com.patil.gbg.dto.GroupDto;
 import com.patil.gbg.entities.Group;
 import com.patil.gbg.exceptions.ResourceNotFoundException;
 import com.patil.gbg.repository.GroupRepository;
+import com.patil.gbg.repository.UserRepository;
 import com.patil.gbg.util.LoggedInUserProvider;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;

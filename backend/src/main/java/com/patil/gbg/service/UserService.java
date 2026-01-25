@@ -2,6 +2,7 @@ package com.patil.gbg.service;
 import com.patil.gbg.dto.RegisterDto;
 import com.patil.gbg.dto.UserDto;
 import com.patil.gbg.entities.User;
+import org.jspecify.annotations.Nullable;
 
 public interface UserService {
 
@@ -13,5 +14,5 @@ public interface UserService {
 
     void deleteUser(Long userId);
 
-    User getUserById(Long userId);
+     UserDto getUserById(Long userId);
 }

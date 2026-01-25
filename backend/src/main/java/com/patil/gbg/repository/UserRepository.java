@@ -11,5 +11,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     Optional<User> findByUsername(String username);
 
     boolean existsByUsername(@NotBlank(message = "Email is required") @Email(message = "Please enter a valid email address") String email);
+
+    User getUserById(Long createdBy);
 }
 

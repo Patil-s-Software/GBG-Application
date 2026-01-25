@@ -64,13 +64,13 @@ public class UserServiceImpl implements UserService{
         return ConvertDto.userToUserdto(userRepository.save(user));
     }
 
-    @Override
-    public User getUserById(Long userId) {
+
+    public UserDto getUserById(Long userId) {
 
         User user = userRepository.findById(userId)
                 .orElseThrow(()-> new ResourceNotFoundException("User", "Id", userId));
 
-        return user;
+        return ConvertDto.userToUserdto(user);
     }
 
 
