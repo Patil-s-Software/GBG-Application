@@ -28,6 +28,6 @@ public class Split {
 
     @Column(name = "is_settled", nullable = false)
     @ColumnDefault("false")
-    private Boolean isSettled;
+    private Boolean isSettled = false;
 
 }
