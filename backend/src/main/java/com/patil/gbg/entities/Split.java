@@ -1,6 +1,8 @@
 package com.patil.gbg.entities;
 import jakarta.persistence.*;
 import lombok.Data;
+import org.hibernate.annotations.ColumnDefault;
+
 import java.math.BigDecimal;
 
 @Entity
@@ -23,5 +25,9 @@ public class Split {
 
     @Column(name = "amount_owed", nullable = false)
     private BigDecimal amountOwed;
+
+    @Column(name = "is_settled", nullable = false)
+    @ColumnDefault("false")
+    private Boolean isSettled = false;
 
 }
