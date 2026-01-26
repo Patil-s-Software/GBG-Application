@@ -5,10 +5,9 @@ import Button from './Button';
 
 const CreateGroupModal = ({ isOpen, onClose, onSubmit }) => {
     const [formData, setFormData] = useState({
-        name: '',
-        description: '',
-        currency: 'INR',
-        category: 'Trip'
+        groupName: '',
+        groupDescription: '',
+        groupCategory: 'Trip'
     });
     const [loading, setLoading] = useState(false);
 
@@ -27,7 +26,7 @@ const CreateGroupModal = ({ isOpen, onClose, onSubmit }) => {
         setLoading(false);
         onClose();
         // Reset form
-        setFormData({ name: '', description: '', currency: 'INR', category: 'Trip' });
+        setFormData({ groupName: '', groupDescription: '', groupCategory: 'Trip' });
     };
 
     return (
@@ -39,8 +38,8 @@ const CreateGroupModal = ({ isOpen, onClose, onSubmit }) => {
                     <InputField 
                         label="Group Name" 
                         placeholder="e.g., Manali Summer 2026" 
-                        value={formData.name}
-                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                        value={formData.groupName}
+                        onChange={(e) => setFormData({ ...formData, groupName: e.target.value })}
                         required
                     />
                 </div>
@@ -52,8 +51,8 @@ const CreateGroupModal = ({ isOpen, onClose, onSubmit }) => {
                         className="form-control" // Bootstrap class handles dark mode automatically
                         rows="2"
                         placeholder="What's this group for?"
-                        value={formData.description}
-                        onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                        value={formData.groupDescription}
+                        onChange={(e) => setFormData({ ...formData, groupDescription: e.target.value })}
                         style={{ resize: 'none' }}
                     />
                 </div>
@@ -66,9 +65,9 @@ const CreateGroupModal = ({ isOpen, onClose, onSubmit }) => {
                             <button
                                 key={cat.id}
                                 type="button"
-                                onClick={() => setFormData({ ...formData, category: cat.id })}
+                                onClick={() => setFormData({ ...formData, groupCategory: cat.id })}
                                 className={`btn flex-fill d-flex align-items-center justify-content-center gap-1 
-                                    ${formData.category === cat.id 
+                                    ${formData.groupCategory === cat.id 
                                         ? 'btn-primary-subtle border-primary text-primary-emphasis' // Selected state (Adaptive)
                                         : 'btn-outline-secondary text-body' // Unselected state (Adaptive)
                                     }`}

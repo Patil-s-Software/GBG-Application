@@ -32,10 +32,10 @@ public class GroupServiceImpl implements GroupService{
 
     public Group createGroup(@Valid GroupDto dto) {
 
-            Group group = new Group();
+        Group group = new Group();
         group.setName(dto.getGroupName());
         group.setDescription(dto.getGroupDescription());
-        group.setCover_photo_url("Default.png");
+        group.setGroupCategory(dto.getGroupCategory());
         group.setCreatedBy(LoggedInUserProvider.getUserId());
 
         return groupRepo.save(group);
@@ -53,8 +53,8 @@ public class GroupServiceImpl implements GroupService{
         if (dto.getGroupDescription() != null)
             group.setDescription(dto.getGroupDescription());
 
-        if (dto.getCover_photo_url() != null)
-            group.setCover_photo_url(dto.getCover_photo_url());
+        if (dto.getGroupCategory() != null)
+            group.setGroupCategory(dto.getGroupCategory());
 
         return toDto(groupRepo.save(group));
     }
@@ -74,7 +74,7 @@ public class GroupServiceImpl implements GroupService{
         GroupDto dto = new GroupDto();
         dto.setGroupName(group.getName());
         dto.setGroupDescription(group.getDescription());
-        dto.setCover_photo_url(group.getCover_photo_url());
+        dto.setGroupCategory(group.getGroupCategory());
 
         return dto;
     }
@@ -84,7 +84,7 @@ public class GroupServiceImpl implements GroupService{
         Group group = new Group();
         group.setName(dto.getGroupName());
         group.setDescription(dto.getGroupDescription());
-        group.setCover_photo_url(dto.getCover_photo_url());
+        group.setGroupCategory(dto.getGroupCategory());
         group.setCreatedBy(createdBy);
 
         // id & created_at are auto handled by JPA

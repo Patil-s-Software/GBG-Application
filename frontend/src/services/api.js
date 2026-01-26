@@ -23,8 +23,10 @@ api.interceptors.response.use(
     (error) => {
         if (error.response && error.response.status === 403) {
             // Token is invalid/expired -> Force Logout
-            localStorage.removeItem('token');
-            window.location.href = '/login';
+            // localStorage.removeItem('token');
+            // window.location.href = '/login';
+            console.log("Eroor: " + error);
+            
         }
         return Promise.reject(error);
     }

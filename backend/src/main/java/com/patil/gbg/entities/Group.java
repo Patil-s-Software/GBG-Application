@@ -25,7 +25,7 @@ public class Group {
     private String description;
 
     @Column(nullable = false, length = 50)
-    private String cover_photo_url;
+    private String groupCategory;
 
     @Column(nullable = false)
     private Long createdBy;
