@@ -8,7 +8,11 @@ import com.patil.gbg.repository.UserRepository;
 import com.patil.gbg.util.LoggedInUserProvider;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import static com.patil.gbg.util.ConvertDto.toDto;
 
 @Service
 public class GroupServiceImpl implements GroupService{
@@ -59,36 +63,25 @@ public class GroupServiceImpl implements GroupService{
         return toDto(groupRepo.save(group));
     }
 
-
+    @Transactional
     public void deleteGroup(Long groupId) {
 
-        groupRepo.findById(groupId)
+        Group group =   groupRepo.findById(groupId)
                 .orElseThrow(() -> new ResourceNotFoundException("Group not exiest","Grop id", groupId));
+
+        Long loggedInUserId = LoggedInUserProvider.getUserId();
+
+        if (!group.getCreatedBy().equals(loggedInUserId)) {
+            throw new AccessDeniedException("You are not allowed to modify this group");
+        }
+
         groupMemberService.deleteAllMemberInAGroup(groupId);
+
         groupRepo.deleteById(groupId);
+
     }
 
 
-    public static GroupDto toDto(Group group) {
 
-        GroupDto dto = new GroupDto();
-        dto.setGroupName(group.getName());
-        dto.setGroupDescription(group.getDescription());
-        dto.setCover_photo_url(group.getCover_photo_url());
-
-        return dto;
-    }
-
-    public static Group toEntity(GroupDto dto, Long createdBy) {
-
-        Group group = new Group();
-        group.setName(dto.getGroupName());
-        group.setDescription(dto.getGroupDescription());
-        group.setCover_photo_url(dto.getCover_photo_url());
-        group.setCreatedBy(createdBy);
-
-        // id & created_at are auto handled by JPA
-        return group;
-    }
 
 }

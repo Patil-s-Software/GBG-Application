@@ -60,14 +60,12 @@ public class GroupController {
 
     @DeleteMapping("/delete/{groupId}")
     public ResponseEntity<ApiResponse> deleteGroup(@PathVariable Long groupId){
+        System.out.println("here is group id for deleting group ::" + groupId);
         groupService.deleteGroup(groupId);
 
-        return new ResponseEntity<ApiResponse>(new ApiResponse("Group Deleted !",true),HttpStatus.OK);
+        return new ResponseEntity<>(new ApiResponse("Group Deleted !", true), HttpStatus.OK);
     }
 
-    @GetMapping()
-    public List<Group> getAllGroups(Long User){
-        return List.copyOf(null);
-    }
+
 
 }

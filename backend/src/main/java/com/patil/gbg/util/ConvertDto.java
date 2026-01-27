@@ -1,6 +1,8 @@
 package com.patil.gbg.util;
 
+import com.patil.gbg.dto.GroupDto;
 import com.patil.gbg.dto.UserDto;
+import com.patil.gbg.entities.Group;
 import com.patil.gbg.entities.User;
 import org.springframework.stereotype.Component;
 
@@ -32,4 +34,26 @@ public class ConvertDto {
         return userDto;
     }
 
+
+    public static GroupDto toDto(Group group) {
+
+        GroupDto dto = new GroupDto();
+        dto.setGroupName(group.getName());
+        dto.setGroupDescription(group.getDescription());
+        dto.setCover_photo_url(group.getCover_photo_url());
+
+        return dto;
+    }
+
+    public static Group toEntity(GroupDto dto, Long createdBy) {
+
+        Group group = new Group();
+        group.setName(dto.getGroupName());
+        group.setDescription(dto.getGroupDescription());
+        group.setCover_photo_url(dto.getCover_photo_url());
+        group.setCreatedBy(createdBy);
+
+        // id & created_at are auto handled by JPA
+        return group;
+    }
 }
