@@ -19,11 +19,9 @@ public class GroupMemberController {
     @Autowired
     private GroupMemberService groupMemberService;
 
-    @PostMapping
-    public ResponseEntity<ApiResponse> addUserInGroup(@Valid  @RequestBody GroupMembersDto membersDto){
-
-            groupMemberService.addUsers(membersDto.getEmails(),membersDto.getGroupId());
-
+    @PostMapping("/group/{groupId}/members")
+    public ResponseEntity<ApiResponse> addUserInGroup(@PathVariable Long groupId, @RequestBody List<String> emails){
+        groupMemberService.addUsers(emails,groupId);
         return new ResponseEntity<>(new ApiResponse("Users Added !", true), HttpStatus.CREATED);
     }
 
