@@ -27,13 +27,15 @@ public class GroupController {
     @PostMapping
     public ResponseEntity<Group> createGroup(@Valid @RequestBody GroupDto dto) {
 
-        if (groupService.checkSameGroupNameForLogedInUser(dto.getGroupName().trim())) {
-            throw new DuplicateResourceException("Group", dto.getGroupName());
-        }
+            if (groupService.checkSameGroupNameForLogedInUser(dto.getGroupName().trim())) {
+                throw new DuplicateResourceException("Group", dto.getGroupName());
+            }
 
-        Group newGroup = groupService.createGroup(dto);
-        groupMemberService.addGroupAdmim(newGroup,newGroup.getCreatedBy());
-        return new ResponseEntity<>(newGroup, HttpStatus.CREATED);
+            Group newGroup = groupService.createGroup(dto);
+            groupMemberService.addGroupAdmim(newGroup,newGroup.getCreatedBy());
+            return new ResponseEntity<>(newGroup, HttpStatus.CREATED);
+
+
     }
 
 //    @PutMapping("/update/{groupId}")
@@ -62,10 +64,6 @@ public class GroupController {
 
         return new ResponseEntity<ApiResponse>(new ApiResponse("Group Deleted !",true),HttpStatus.OK);
     }
-
-    @GetMapping()
-    public List<Group> getAllGroups(Long User){
-        return List.copyOf(null);
-    }
+    
 
 }
