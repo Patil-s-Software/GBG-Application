@@ -35,7 +35,7 @@ public class ConvertDto {
     }
 
 
-    public static GroupDto toDto(Group group) {
+    public static GroupDto groupEntityToDto(Group group) {
 
         GroupDto dto = new GroupDto();
         dto.setGroupName(group.getName());
@@ -45,7 +45,7 @@ public class ConvertDto {
         return dto;
     }
 
-    public static Group toEntity(GroupDto dto, Long createdBy) {
+    public static Group groupDtoToEntity(GroupDto dto, Long createdBy) {
 
         Group group = new Group();
         group.setName(dto.getGroupName());

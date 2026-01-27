@@ -12,7 +12,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import static com.patil.gbg.util.ConvertDto.toDto;
+import static com.patil.gbg.util.ConvertDto.groupEntityToDto;
 
 @Service
 public class GroupServiceImpl implements GroupService{
@@ -60,7 +60,7 @@ public class GroupServiceImpl implements GroupService{
         if (dto.getCover_photo_url() != null)
             group.setCover_photo_url(dto.getCover_photo_url());
 
-        return toDto(groupRepo.save(group));
+        return groupEntityToDto(groupRepo.save(group));
     }
 
     @Transactional
