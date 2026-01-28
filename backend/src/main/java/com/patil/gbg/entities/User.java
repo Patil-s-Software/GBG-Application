@@ -32,7 +32,7 @@ public class User {
 
     @Column(nullable = false,
             columnDefinition = "varchar(255) default 'default-avatar.svg'")
-    private String avatar_url;
+    private String avatar_url = "default-avatar.svg";
 
     @Column(nullable = true, length = 10, unique = true)
     private String mobile_number;
