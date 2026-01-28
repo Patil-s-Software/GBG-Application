@@ -7,6 +7,8 @@ import GroupBalances from '../../components/common/GroupBalances';
 import Button from '../../components/common/Button';
 import { createExpense } from '../../services/expenseService';
 import AddExpenseModal from '../../components/common/AddExpenseModal';
+import { categoryNameConverter } from '../../util/categoryConverter';
+
 const GroupDetails = () => {
     const { id } = useParams();
     // const navigate = useNavigate();
@@ -39,6 +41,8 @@ const GroupDetails = () => {
         const fetchGroup = async () => {
             try {
                 const data = await getGroupDetails(id);
+                console.log(data);
+                
                 setGroup(data);
             } catch (error) {
                 console.error("Failed to load group");
@@ -67,11 +71,10 @@ const GroupDetails = () => {
                 />
             )}
                 <div>
-                    <h2 className="fw-bold mb-1">{group.name}</h2>
+                    <h2 className="fw-bold mb-1">{group.name + categoryNameConverter(group.category)}</h2>
                     <p className="text-muted mb-0">{group.description}</p>
                     <div className="mt-2 text-small text-muted">
-                        <i className="bi bi-people-fill me-1"></i> {group.members.length} members
-                    </div>
+                        <i className="bi bi-people-fill me-1"></i> {group.members?.length || 0} members                    </div>
                 </div>
                 
                 {/* Total Balance Badge */}

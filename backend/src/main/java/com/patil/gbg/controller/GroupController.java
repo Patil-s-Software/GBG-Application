@@ -1,6 +1,7 @@
 package com.patil.gbg.controller;
 
 import com.patil.gbg.dto.ApiResponse;
+import com.patil.gbg.dto.GroupDetailsResponse;
 import com.patil.gbg.dto.GroupDto;
 import com.patil.gbg.dto.GroupResponseDto;
 import com.patil.gbg.entities.Group;
@@ -66,6 +67,11 @@ public class GroupController {
     @GetMapping()
     public List<GroupResponseDto> getAllGroups() {
         return groupService.getAllGroupsOfLoginUser();
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<GroupDetailsResponse> getGroupDetails(@PathVariable Long id){
+        return new ResponseEntity<>(groupService.getGroupDetails(id), HttpStatus.OK);
     }
 
 }

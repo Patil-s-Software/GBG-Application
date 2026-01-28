@@ -1,0 +1,22 @@
+package com.patil.gbg.dto;
+
+import lombok.Data;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+@Data
+public class GroupDetailsResponse {
+
+    private Long id;
+    private String name;
+    private String description;
+    private String category;
+
+    private List<UserDto> members;
+    private List<ExpenseResponse> expenses;
+    private List<BalanceResponse> balances;
+
+    private BigDecimal userTotalBalance;
+
+}

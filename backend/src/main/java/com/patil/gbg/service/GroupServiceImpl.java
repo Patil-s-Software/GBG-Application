@@ -1,11 +1,12 @@
 package com.patil.gbg.service;
 
-import com.patil.gbg.dto.GroupDto;
-import com.patil.gbg.dto.GroupResponseDto;
+import com.patil.gbg.dto.*;
 import com.patil.gbg.entities.Group;
 import com.patil.gbg.exceptions.ResourceNotFoundException;
 import com.patil.gbg.repository.GroupMemberRepository;
 import com.patil.gbg.repository.GroupRepository;
+import com.patil.gbg.repository.UserRepository;
+import com.patil.gbg.util.ConvertDto;
 import com.patil.gbg.util.LoggedInUserProvider;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +17,8 @@ import org.springframework.transaction.annotation.Transactional;
 import static com.patil.gbg.util.ConvertDto.groupEntityToDto;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 
 @Service
@@ -29,6 +32,9 @@ public class GroupServiceImpl implements GroupService{
 
     @Autowired
     private GroupMemberRepository groupMemberRepository;
+
+    @Autowired
+    UserRepository userRepository;
 
     public static GroupDto toDto(Group group) {
 
@@ -101,19 +107,65 @@ public class GroupServiceImpl implements GroupService{
         }
         List<Group> groups = groupRepo.findGroupsByUserId(loggedInUserId);
         if (groups == null || groups.isEmpty()) {
-            throw new ResourceNotFoundException("Group", "userId", loggedInUserId);
+            return List.of();
         }
         return groups.stream().map(group -> {
             GroupResponseDto dto = new GroupResponseDto();
 
             dto.setId(group.getId());
             dto.setGroupName(group.getName());
-            dto.setGroupCategory("default"); // or from entity later
-            dto.setBalance(BigDecimal.ZERO); // static value
+            dto.setGroupCategory(group.getGroupCategory()); // or from entity later
+            dto.setBalance(BigDecimal.ZERO); // TODO
             dto.setMembers(groupMemberRepository.countMembersByGroupId(group.getId()));
 
             return dto;
         }).toList();
+    }
+
+    @Override
+    public GroupDetailsResponse getGroupDetails(Long id) {
+        GroupDetailsResponse response = new GroupDetailsResponse();
+
+        Group group = groupRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Group", "Id", id));
+        response.setName(group.getName());
+        response.setDescription(group.getDescription());
+        response.setId(group.getId());
+        response.setCategory(group.getGroupCategory());
+        response.setUserTotalBalance(BigDecimal.valueOf(1500));
+
+        List<UserDto> users = groupMemberRepository
+                .findUserIdsByGroupId(id)
+                .stream()
+                .map((uId) -> userRepository.getUserById(uId))
+                .map(ConvertDto::userToUserdto)
+                .toList();
+
+        response.setMembers(users);
+
+//        TODO
+//        Create logic for get Expense response and Balance Response
+
+        BalanceResponse balanceResponse = new BalanceResponse();
+        balanceResponse.setTo("Bhushan");
+        balanceResponse.setFrom("GOGO");
+        balanceResponse.setAmount(BigDecimal.valueOf(1000));
+
+        List<BalanceResponse> balanses = new ArrayList<>();
+        balanses.add(balanceResponse);
+
+        ExpenseResponse expenseResponse = new ExpenseResponse();
+        expenseResponse.setAmount(BigDecimal.valueOf(1000));
+        expenseResponse.setId(1L);
+        expenseResponse.setCategory("Test");
+        expenseResponse.setPayerName("Bhushan");
+
+        List<ExpenseResponse> expenses = new ArrayList<>();
+        expenses.add(expenseResponse);
+        
+        response.setBalances(balanses);
+        response.setExpenses(expenses);
+
+        return response;
     }
 
 }

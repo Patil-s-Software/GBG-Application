@@ -1,5 +1,6 @@
 package com.patil.gbg.service;
 
+import com.patil.gbg.dto.GroupDetailsResponse;
 import com.patil.gbg.dto.GroupDto;
 import com.patil.gbg.dto.GroupResponseDto;
 import com.patil.gbg.entities.Group;
@@ -17,4 +18,6 @@ public interface GroupService {
     void deleteGroup(Long groupId);
 
     List<GroupResponseDto> getAllGroupsOfLoginUser();
+
+    GroupDetailsResponse getGroupDetails(Long id);
 }

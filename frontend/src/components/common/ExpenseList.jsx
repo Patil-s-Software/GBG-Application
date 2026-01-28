@@ -1,4 +1,5 @@
 import React from 'react';
+import { categoryNameConverter } from '../../util/categoryConverter';
 
 const ExpenseList = ({ expenses }) => {
     if (!expenses || expenses.length === 0) {
@@ -16,15 +17,8 @@ const ExpenseList = ({ expenses }) => {
 
     // Category converter to icon
     const getCategoryIcon = (categoryName) => {
-    switch (categoryName) {
-        case 'Food': return '🍔';
-        case 'Travel': return '🚕';
-        case 'Entertainment': return '🎬';
-        case 'Shopping': return '🛍️';
-        case 'Rent': return '🏠';
-        default: return '📄';
-    }
-};
+        return categoryNameConverter(categoryName);
+    };
 
     return (
         <div className="list-group list-group-flush">
