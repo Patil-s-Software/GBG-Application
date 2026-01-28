@@ -2,11 +2,13 @@ package com.patil.gbg.controller;
 
 import com.patil.gbg.dto.ApiResponse;
 import com.patil.gbg.dto.GroupDto;
+import com.patil.gbg.dto.GroupResponseDto;
 import com.patil.gbg.entities.Group;
 import com.patil.gbg.exceptions.DuplicateResourceException;
 import com.patil.gbg.service.GroupMemberService;
 import com.patil.gbg.service.GroupService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -31,11 +33,9 @@ public class GroupController {
                 throw new DuplicateResourceException("Group", dto.getGroupName());
             }
 
-            Group newGroup = groupService.createGroup(dto);
-            groupMemberService.addGroupAdmim(newGroup,newGroup.getCreatedBy());
-            return new ResponseEntity<>(newGroup, HttpStatus.CREATED);
-
-
+        Group newGroup = groupService.createGroup(dto);
+        groupMemberService.addGroupAdmim(newGroup, newGroup.getCreatedBy());
+        return new ResponseEntity<>(newGroup, HttpStatus.CREATED);
     }
 
 //    @PutMapping("/update/{groupId}")
@@ -59,11 +59,14 @@ public class GroupController {
     }
 
     @DeleteMapping("/delete/{groupId}")
-    public ResponseEntity<ApiResponse> deleteGroup(@PathVariable Long groupId){
+    public ResponseEntity<ApiResponse> deleteGroup(@PathVariable Long groupId) {
         groupService.deleteGroup(groupId);
-
-        return new ResponseEntity<ApiResponse>(new ApiResponse("Group Deleted !",true),HttpStatus.OK);
+        return new ResponseEntity<ApiResponse>(new ApiResponse("Group Deleted !", true), HttpStatus.OK);
     }
-    
+
+    @GetMapping()
+    public List<GroupResponseDto> getAllGroups() {
+        return groupService.getAllGroupsOfLoginUser();
+    }
 
 }

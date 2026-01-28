@@ -6,7 +6,9 @@ import jakarta.validation.constraints.NotNull;
 
 import java.util.List;
 
-public interface GroupMemberService{
+import java.util.List;
+
+public interface GroupMemberService {
     void addGroupAdmim(Group group, Long createdBy);
     public void deleteAllMemberInAGroup(Long groupId);
 
