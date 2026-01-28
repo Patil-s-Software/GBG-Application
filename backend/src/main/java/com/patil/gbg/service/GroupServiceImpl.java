@@ -1,14 +1,18 @@
 package com.patil.gbg.service;
 
 import com.patil.gbg.dto.GroupDto;
+import com.patil.gbg.dto.GroupResponseDto;
 import com.patil.gbg.entities.Group;
 import com.patil.gbg.exceptions.ResourceNotFoundException;
+import com.patil.gbg.repository.GroupMemberRepository;
 import com.patil.gbg.repository.GroupRepository;
-import com.patil.gbg.repository.UserRepository;
 import com.patil.gbg.util.LoggedInUserProvider;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
+import java.math.BigDecimal;
+import java.util.List;
 
 @Service
 public class GroupServiceImpl implements GroupService{
@@ -19,13 +23,25 @@ public class GroupServiceImpl implements GroupService{
     @Autowired
     private GroupMemberService groupMemberService;
 
+    @Autowired
+    private GroupMemberRepository groupMemberRepository;
+
+    public static GroupDto toDto(Group group) {
+
+        GroupDto dto = new GroupDto();
+        dto.setGroupName(group.getName());
+        dto.setGroupDescription(group.getDescription());
+
+        return dto;
+    }
+
     public boolean checkSameGroupNameForLogedInUser(String groupName) {
 
         Long userID = LoggedInUserProvider.getUserId();
         if (userID == null) {
-            throw new ResourceNotFoundException("user not logged in", "please login",0);
+            throw new ResourceNotFoundException("user not logged in", "please login", 0);
         } else {
-            return groupRepo.existsByCreatedByAndNameIgnoreCase(userID,groupName);
+            return groupRepo.existsByCreatedByAndNameIgnoreCase(userID, groupName);
         }
 
     }
@@ -44,14 +60,11 @@ public class GroupServiceImpl implements GroupService{
 
     public GroupDto updateGroupInfo(GroupDto dto, Long groupId) {
 
-        Group group = groupRepo.findById(groupId)
-                .orElseThrow(() -> new ResourceNotFoundException("group", "GroupId", groupId));
+        Group group = groupRepo.findById(groupId).orElseThrow(() -> new ResourceNotFoundException("group", "GroupId", groupId));
 
-        if (dto.getGroupName() != null)
-            group.setName(dto.getGroupName());
+        if (dto.getGroupName() != null) group.setName(dto.getGroupName());
 
-        if (dto.getGroupDescription() != null)
-            group.setDescription(dto.getGroupDescription());
+        if (dto.getGroupDescription() != null) group.setDescription(dto.getGroupDescription());
 
         if (dto.getGroupCategory() != null)
             group.setGroupCategory(dto.getGroupCategory());
@@ -59,24 +72,34 @@ public class GroupServiceImpl implements GroupService{
         return toDto(groupRepo.save(group));
     }
 
-
     public void deleteGroup(Long groupId) {
 
-        groupRepo.findById(groupId)
-                .orElseThrow(() -> new ResourceNotFoundException("Group not exiest","Grop id", groupId));
+        groupRepo.findById(groupId).orElseThrow(() -> new ResourceNotFoundException("Group not exiest", "Grop id", groupId));
         groupMemberService.deleteAllMemberInAGroup(groupId);
         groupRepo.deleteById(groupId);
     }
 
+    @Override
+    public List<GroupResponseDto> getAllGroupsOfLoginUser() {
+        Long loggedInUserId = LoggedInUserProvider.getUserId();
+        if (loggedInUserId == null || loggedInUserId <= 0) {
+            throw new ResourceNotFoundException("User", "login", loggedInUserId);
+        }
+        List<Group> groups = groupRepo.findGroupsByUserId(loggedInUserId);
+        if (groups == null || groups.isEmpty()) {
+            throw new ResourceNotFoundException("Group", "userId", loggedInUserId);
+        }
+        return groups.stream().map(group -> {
+            GroupResponseDto dto = new GroupResponseDto();
 
-    public static GroupDto toDto(Group group) {
+            dto.setId(group.getId());
+            dto.setGroupName(group.getName());
+            dto.setGroupCategory("default"); // or from entity later
+            dto.setBalance(BigDecimal.ZERO); // static value
+            dto.setMembers(groupMemberRepository.countMembersByGroupId(group.getId()).intValue());
 
-        GroupDto dto = new GroupDto();
-        dto.setGroupName(group.getName());
-        dto.setGroupDescription(group.getDescription());
-        dto.setGroupCategory(group.getGroupCategory());
-
-        return dto;
+            return dto;
+        }).toList();
     }
 
     public static Group toEntity(GroupDto dto, Long createdBy) {
