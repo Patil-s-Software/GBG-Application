@@ -5,7 +5,7 @@ const MOCK_GROUP_DETAILS = {
     id: 1,
     name: "Manali Trip 🏔️",
     description: "Winter vacation expenses",
-    currency: "INR",
+    currency: "INR", 
     members: [
         { id: 101, name: "You", avatar: null },
         { id: 102, name: "Rahul", avatar: null },
@@ -38,10 +38,8 @@ const MOCK_GROUP_DETAILS = {
 };
 
 export const getGroupDetails = async (groupId) => {
-    // Simulate API Call
-    return new Promise((resolve) => {
-        setTimeout(() => resolve(MOCK_GROUP_DETAILS), 600);
-    });
+  const response = await api.get(`/group/${groupId}`);
+  return response.data;
 };
 
 export const addGroup = async (groupData) => {
