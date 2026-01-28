@@ -88,6 +88,7 @@ public class GroupServiceImpl implements GroupService{
             throw new AccessDeniedException("You are not allowed to modify this group");
         }
 
+        groupRepo.findById(groupId).orElseThrow(() -> new ResourceNotFoundException("Group not exiest", "Grop id", groupId));
         groupMemberService.deleteAllMemberInAGroup(groupId);
         groupRepo.deleteById(groupId);
     }
@@ -114,19 +115,5 @@ public class GroupServiceImpl implements GroupService{
             return dto;
         }).toList();
     }
-
-    public static Group toEntity(GroupDto dto, Long createdBy) {
-
-        Group group = new Group();
-        group.setName(dto.getGroupName());
-        group.setDescription(dto.getGroupDescription());
-        group.setGroupCategory(dto.getGroupCategory());
-        group.setCreatedBy(createdBy);
-
-        // id & created_at are auto handled by JPA
-        return group;
-    }
-
-
 
 }

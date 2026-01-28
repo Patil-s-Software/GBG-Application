@@ -8,7 +8,6 @@ import com.patil.gbg.exceptions.DuplicateResourceException;
 import com.patil.gbg.service.GroupMemberService;
 import com.patil.gbg.service.GroupService;
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotNull;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
