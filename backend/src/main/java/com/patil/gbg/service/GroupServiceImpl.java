@@ -9,7 +9,11 @@ import com.patil.gbg.repository.GroupRepository;
 import com.patil.gbg.util.LoggedInUserProvider;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import static com.patil.gbg.util.ConvertDto.groupEntityToDto;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -81,10 +85,20 @@ public class GroupServiceImpl implements GroupService {
 
         if (dto.getCover_photo_url() != null) group.setCover_photo_url(dto.getCover_photo_url());
 
-        return toDto(groupRepo.save(group));
+        return groupEntityToDto(groupRepo.save(group));
     }
 
+    @Transactional
     public void deleteGroup(Long groupId) {
+
+        Group group =   groupRepo.findById(groupId)
+                .orElseThrow(() -> new ResourceNotFoundException("Group not exiest","Grop id", groupId));
+
+        Long loggedInUserId = LoggedInUserProvider.getUserId();
+
+        if (!group.getCreatedBy().equals(loggedInUserId)) {
+            throw new AccessDeniedException("You are not allowed to modify this group");
+        }
 
         groupRepo.findById(groupId).orElseThrow(() -> new ResourceNotFoundException("Group not exiest", "Grop id", groupId));
         groupMemberService.deleteAllMemberInAGroup(groupId);

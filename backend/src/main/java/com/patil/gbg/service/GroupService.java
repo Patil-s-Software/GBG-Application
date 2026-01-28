@@ -10,9 +10,9 @@ import java.util.List;
 public interface GroupService {
     boolean checkSameGroupNameForLogedInUser(String trim);
 
-    Group createGroup(@Valid GroupDto dto);
+    Group createGroup(GroupDto dto);
 
-    GroupDto updateGroupInfo(@Valid GroupDto dto, Long groupId);
+    GroupDto updateGroupInfo( GroupDto dto, Long groupId);
 
     void deleteGroup(Long groupId);
 
