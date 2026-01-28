@@ -108,7 +108,7 @@ public class GroupServiceImpl implements GroupService{
 
             dto.setId(group.getId());
             dto.setGroupName(group.getName());
-            dto.setGroupCategory("default"); // or from entity later
+            dto.setGroupCategory(group.getGroupCategory());
             dto.setBalance(BigDecimal.ZERO); // static value
             dto.setMembers(groupMemberRepository.countMembersByGroupId(group.getId()));
 
