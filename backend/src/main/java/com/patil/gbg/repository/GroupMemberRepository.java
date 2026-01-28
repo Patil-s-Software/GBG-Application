@@ -1,11 +1,33 @@
 package com.patil.gbg.repository;
 
+import com.patil.gbg.entities.Group;
 import com.patil.gbg.entities.GroupMember;
+import com.patil.gbg.entities.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
-public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> {
-    void deleteByGroupId(Long groupId);
+import java.util.List;
+import java.util.Optional;
+
+public interface GroupMemberRepository extends JpaRepository<GroupMember, Long > {
+
+    @Modifying
+    @Query("DELETE FROM GroupMember gm WHERE gm.group.id = :groupId")
+    void deleteAllByGroupId(@Param("groupId") Long groupId);
+
+    boolean existsByGroupIdAndUserIdAndIsAdminTrue(Long groupId, Long loggedInUserId);
+
+    @Query("""
+    select gm.user.id
+    from GroupMember gm
+    where gm.group.id = :groupId
+    """)
+    List<Long> findUserIdsByGroupId(Long groupId);
+
+    Optional<GroupMember> findByGroupAndUser(Group group, User user);
 
     @Query("""
             select count(gm)

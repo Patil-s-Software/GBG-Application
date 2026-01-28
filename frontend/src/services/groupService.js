@@ -1,4 +1,4 @@
-// import api from './api';
+import api from './api';
 
 // MOCK DATA FOR A SINGLE GROUP
 const MOCK_GROUP_DETAILS = {
@@ -43,3 +43,11 @@ export const getGroupDetails = async (groupId) => {
         setTimeout(() => resolve(MOCK_GROUP_DETAILS), 600);
     });
 };
+
+export const addGroup = async (groupData) => {
+    await api.post("/group", groupData);
+}
+
+export const getGroups = async () => {
+    return (await api.get("/group")).data;
+}

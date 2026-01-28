@@ -8,9 +8,8 @@ public class GroupDto {
     @NotBlank(message = "Please Enter Group Name")
     private String groupName;
 
-    private String cover_photo_url;
-
-    private Enum groupType;
+    @NotBlank(message = "Please Enter Group Type")
+    private String groupCategory;
 
     @NotBlank(message = "Please Enter Group Description")
     private String groupDescription;
