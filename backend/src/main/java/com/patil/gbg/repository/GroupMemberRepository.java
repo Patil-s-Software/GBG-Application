@@ -24,8 +24,15 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long >
     select gm.user.id
     from GroupMember gm
     where gm.group.id = :groupId
-""")
+    """)
     List<Long> findUserIdsByGroupId(Long groupId);
 
     Optional<GroupMember> findByGroupAndUser(Group group, User user);
+
+    @Query("""
+            select count(gm)
+            from GroupMember gm
+            where gm.group.id = :groupId
+            """)
+    Integer countMembersByGroupId(Long groupId);
 }
