@@ -8,7 +8,6 @@ import com.patil.gbg.repository.GroupMemberRepository;
 import com.patil.gbg.repository.GroupRepository;
 import com.patil.gbg.repository.UserRepository;
 import com.patil.gbg.util.LoggedInUserProvider;
-import org.apache.coyote.BadRequestException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -44,43 +43,51 @@ public class GroupMemberServiceImpl implements GroupMemberService {
         groupMemberRepository.deleteAllByGroupId(groupId);
     }
 
+    @Transactional
     @Override
     public void addUsers(List<String> emails, Long groupId) {
-        Group group = groupRepository.findById(groupId)
-                .orElseThrow(() -> new ResourceNotFoundException("Group" ,"ID",groupId));
+
+
+        Group group = groupRepository.findById(groupId).orElseThrow(() -> new ResourceNotFoundException("Group", "id", groupId));
+
 
         Long loggedInUserId = LoggedInUserProvider.getUserId();
-
-        boolean isAdmin = groupMemberRepository
-                .existsByGroupIdAndUserIdAndIsAdminTrue(groupId, loggedInUserId);
+        boolean isAdmin = groupMemberRepository.existsByGroupIdAndUserIdAndIsAdminTrue(groupId, loggedInUserId);
 
         if (!isAdmin) {
             throw new AccessDeniedException("Only admin can add users to group");
         }
 
-        List<User> users = userRepository.findByEmailIn(emails);
 
-        if (users.size() != emails.size()) {
-            throw new RuntimeException("Some users already in group");
+        List<User> existingUsers = userRepository.findByEmailIn(emails);
+
+
+        List<String> existingEmails = existingUsers.stream().map(User::getEmail).toList();
+
+
+        List<String> nonExistingEmails = emails.stream().filter(email -> !existingEmails.contains(email)).toList();
+
+
+        if (!nonExistingEmails.isEmpty()) {
+            // sendInviteEmail(nonExistingEmails, group);  // 📩 TODO: implement later
         }
 
-        List<Long> existingUserIds =
-                groupMemberRepository.findUserIdsByGroupId(groupId);
 
-        List<GroupMember> membersToSave = users.stream()
-                .filter(user -> !existingUserIds.contains(user.getId()))
-                .map(user -> {
-                    GroupMember gm = new GroupMember();
-                    gm.setGroup(group);
-                    gm.setUser(user);
-                    gm.setIsAdmin(false);
-                    return gm;
-                })
-                .toList();
+        List<Long> existingMemberIds = groupMemberRepository.findUserIdsByGroupId(groupId);
+
+
+        List<GroupMember> membersToSave = existingUsers.stream().filter(user -> !existingMemberIds.contains(user.getId())).map(user -> {
+            GroupMember member = new GroupMember();
+            member.setGroup(group);
+            member.setUser(user);
+            member.setIsAdmin(false);
+            return member;
+        }).toList();
 
         if (membersToSave.isEmpty()) {
-            throw new RuntimeException("All users are already members of this group");
+            throw new RuntimeException("All valid users are already members of this group");
         }
+
 
         groupMemberRepository.saveAll(membersToSave);
     }

@@ -40,6 +40,7 @@ public class ConvertDto {
         GroupDto dto = new GroupDto();
         dto.setGroupName(group.getName());
         dto.setGroupDescription(group.getDescription());
+        dto.setGroupCategory(group.getGroupCategory());
 
         return dto;
     }
@@ -49,9 +50,9 @@ public class ConvertDto {
         Group group = new Group();
         group.setName(dto.getGroupName());
         group.setDescription(dto.getGroupDescription());
+        group.setGroupCategory(dto.getGroupCategory());
         group.setCreatedBy(createdBy);
 
-        // id & created_at are auto handled by JPA
         return group;
     }
 }

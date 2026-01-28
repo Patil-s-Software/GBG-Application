@@ -161,7 +161,7 @@ public class GroupServiceImpl implements GroupService{
 
         List<ExpenseResponse> expenses = new ArrayList<>();
         expenses.add(expenseResponse);
-        
+
         response.setBalances(balanses);
         response.setExpenses(expenses);
 
