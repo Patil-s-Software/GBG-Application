@@ -30,8 +30,8 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
 
     useEffect(() => {
         if (isOpen && group && user) {
-            setPayerId(user.id || '');
-            const allMemberIds = group.members.map(m => m.id);
+            setPayerId(user.email || '');
+            const allMemberIds = group.members.map(m => m.email);
             setInvolvedIds(allMemberIds);
             
             // Reset fields
@@ -176,7 +176,7 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
                 <div className="mb-3">
                     <label className="form-label">Amount</label>
                     <div className="input-group">
-                        <span className="input-group-text">{group.currency}</span>
+                        <span className="input-group-text">₹</span>
                         <input 
                             type="number" 
                             className="form-control" 
@@ -220,8 +220,8 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
                         onChange={(e) => setPayerId(e.target.value)}
                     >
                         {group.members.map(member => (
-                            <option key={member.id} value={member.id}>
-                                {member.id === user?.id ? "You" : member.name}
+                            <option key={member.email} value={member.email}>
+                                {member.email === user?.email ? "You" : member.full_name}
                             </option>
                         ))}
                     </select>
@@ -240,16 +240,16 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
 
                     <div className="d-flex flex-column gap-2">
                         {group.members.map(member => {
-                            const isSelected = involvedIds.includes(member.id);
+                            const isSelected = involvedIds.includes(member.email);
                             return (
-                                <div key={member.id} className="d-flex align-items-center gap-2">
+                                <div key={member.email} className="d-flex align-items-center gap-2">
                                     <div 
-                                        onClick={() => toggleMember(member.id)}
+                                        onClick={() => toggleMember(member.email)}
                                         className={`flex-grow-1 border rounded px-3 py-2 user-select-none cursor-pointer d-flex align-items-center justify-content-between transition-all ${isSelected ? 'bg-primary-subtle border-primary text-primary-emphasis' : 'bg-body border-secondary-subtle text-muted opacity-75'}`}
                                     >
                                         <div className="d-flex align-items-center gap-2">
                                             <i className={`bi ${isSelected ? 'bi-check-circle-fill' : 'bi-circle'}`}></i>
-                                            <span className="fw-medium">{member.id === user?.id ? "You" : member.name.split(' ')[0]}</span>
+                                            <span className="fw-medium">{member.email === user?.email ? "You" : member.full_name.split(' ')[0]}</span>
                                         </div>
                                         {/* Show Calculated Amount in Equal Mode */}
                                         {isSelected && splitType === 'EQUAL' && amount && (
@@ -264,10 +264,10 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
                                                 type="number"
                                                 className="form-control text-end"
                                                 placeholder="0"
-                                                value={customSplits[member.id] || ''}
-                                                onChange={(e) => handleSplitChange(member.id, e.target.value)}
+                                                value={customSplits[member.email] || ''}
+                                                onChange={(e) => handleSplitChange(member.email, e.target.value)}
                                             />
-                                            <span className="input-group-text">{splitType === 'PERCENT' ? '%' : group.currency}</span>
+                                            <span className="input-group-text">{splitType === 'PERCENT' ? '%' : '₹'}</span>
                                         </div>
                                     )}
                                 </div>
@@ -277,7 +277,7 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
 
                     {splitType !== 'EQUAL' && (
                         <div className={`mt-2 text-end small fw-bold ${getRemaining() !== '0.00' ? 'text-danger' : 'text-success'}`}>
-                            {splitType === 'PERCENT' ? `${getRemaining()}% remaining` : `${group.currency} ${getRemaining()} remaining`}
+                            {splitType === 'PERCENT' ? `${getRemaining()}% remaining` : `₹ ${getRemaining()} remaining`}
                         </div>
                     )}
                 </div>

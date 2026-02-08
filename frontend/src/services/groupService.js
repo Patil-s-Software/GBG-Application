@@ -1,5 +1,6 @@
 import api from './api';
 
+
 export const getGroupDetails = async (groupId) => {
   const response = await api.get(`/group/${groupId}`);
   return response.data;
