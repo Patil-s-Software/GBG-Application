@@ -21,10 +21,9 @@ public class GroupMemberController {
     private GroupMemberService groupMemberService;
 
     @PostMapping("/group/{groupId}/members")
-    public ResponseEntity<List<String>> addUserInGroup(@PathVariable Long groupId, @RequestBody Map<String, List<String>> payload){
-        System.out.println(payload.get("emails"));
-        List<String> result = groupMemberService.addUsers(payload.get("emails"),groupId);
-        return new ResponseEntity<>(result, HttpStatus.CREATED);
+    public ResponseEntity<ApiResponse> addUserInGroup(@PathVariable Long groupId, @RequestBody Map<String, List<String>> payload){
+        groupMemberService.addUsers(payload.get("emails"),groupId);
+        return new ResponseEntity<>(new ApiResponse("Users Added !", true), HttpStatus.CREATED);
     }
 
 
