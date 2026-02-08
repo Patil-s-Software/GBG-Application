@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 
 @RestController
@@ -20,8 +21,8 @@ public class GroupMemberController {
     private GroupMemberService groupMemberService;
 
     @PostMapping("/group/{groupId}/members")
-    public ResponseEntity<ApiResponse> addUserInGroup(@PathVariable Long groupId, @RequestBody List<String> emails){
-        groupMemberService.addUsers(emails,groupId);
+    public ResponseEntity<ApiResponse> addUserInGroup(@PathVariable Long groupId, @RequestBody Map<String, List<String>> payload){
+        groupMemberService.addUsers(payload.get("emails"),groupId);
         return new ResponseEntity<>(new ApiResponse("Users Added !", true), HttpStatus.CREATED);
     }
 
