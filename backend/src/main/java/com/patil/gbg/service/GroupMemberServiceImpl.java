@@ -7,6 +7,7 @@ import com.patil.gbg.exceptions.ResourceNotFoundException;
 import com.patil.gbg.repository.GroupMemberRepository;
 import com.patil.gbg.repository.GroupRepository;
 import com.patil.gbg.repository.UserRepository;
+import com.patil.gbg.util.ConvertDto;
 import com.patil.gbg.util.LoggedInUserProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
@@ -45,7 +46,7 @@ public class GroupMemberServiceImpl implements GroupMemberService {
 
     @Transactional
     @Override
-    public void addUsers(List<String> emails, Long groupId) {
+    public List<String> addUsers(List<String> emails, Long groupId) {
 
 
         Group group = groupRepository.findById(groupId).orElseThrow(() -> new ResourceNotFoundException("Group", "id", groupId));
@@ -90,6 +91,7 @@ public class GroupMemberServiceImpl implements GroupMemberService {
 
 
         groupMemberRepository.saveAll(membersToSave);
+        return existingUsers.stream().map(User::getEmail).toList();
     }
 
     @Override
