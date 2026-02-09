@@ -67,21 +67,21 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
         let finalSplits = [];
         let currentSum = 0;
 
-        involvedIds.forEach((userId, index) => {
+        involvedIds.forEach((emailId, index) => {
             let userAmount = 0;
 
             if (splitType === 'EQUAL') {
                 // Divide and truncate to 2 decimals
                 userAmount = Math.floor((totalAmount / count) * 100) / 100;
             } else if (splitType === 'PERCENT') {
-                const percent = Number(customSplits[userId] || 0);
+                const percent = Number(customSplits[emailId] || 0);
                 userAmount = Math.floor(((totalAmount * percent) / 100) * 100) / 100;
             } else {
                 // EXACT
-                userAmount = Number(customSplits[userId] || 0);
+                userAmount = Number(customSplits[emailId] || 0);
             }
 
-            finalSplits.push({ userId, amount: userAmount });
+            finalSplits.push({ emailId, amount: userAmount });
             currentSum += userAmount;
         });
 
@@ -132,7 +132,7 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
                 description,
                 amount: Number(amount),
                 groupId: group.id,
-                payerId: Number(payerId),
+                payerEmail: payerId,
                 splitType: splitType,
                 category: category,
                 // SENDING EXACT AMOUNTS NOW:

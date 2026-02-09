@@ -5,6 +5,7 @@ import com.patil.gbg.entities.Group;
 import com.patil.gbg.exceptions.ResourceNotFoundException;
 import com.patil.gbg.repository.GroupMemberRepository;
 import com.patil.gbg.repository.GroupRepository;
+import com.patil.gbg.repository.SplitRepository;
 import com.patil.gbg.repository.UserRepository;
 import com.patil.gbg.util.ConvertDto;
 import com.patil.gbg.util.LoggedInUserProvider;
@@ -35,6 +36,12 @@ public class GroupServiceImpl implements GroupService{
 
     @Autowired
     UserRepository userRepository;
+
+    @Autowired
+    private ExpenseService expenseService;
+
+    @Autowired
+    private SplitRepository splitRepository;
 
     public static GroupDto toDto(Group group) {
 
@@ -115,7 +122,12 @@ public class GroupServiceImpl implements GroupService{
             dto.setId(group.getId());
             dto.setGroupName(group.getName());
             dto.setGroupCategory(group.getGroupCategory()); // or from entity later
-            dto.setBalance(BigDecimal.ZERO); // TODO
+
+            BigDecimal myBalance = splitRepository.getUserNetBalanceInGroup(loggedInUserId, group.getId());
+
+            // If query returns null (no expenses yet), default to ZERO
+            dto.setBalance(myBalance != null ? myBalance : BigDecimal.ZERO);
+
             dto.setMembers(groupMemberRepository.countMembersByGroupId(group.getId()));
 
             return dto;
@@ -126,44 +138,42 @@ public class GroupServiceImpl implements GroupService{
     public GroupDetailsResponse getGroupDetails(Long id) {
         GroupDetailsResponse response = new GroupDetailsResponse();
 
-        Group group = groupRepo.findById(id).orElseThrow(() -> new ResourceNotFoundException("Group", "Id", id));
+        Long currentUserId = LoggedInUserProvider.getUserId();
+
+        // 1. Fetch Basic Group Info
+        Group group = groupRepo.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Group", "Id", id));
+
         response.setName(group.getName());
         response.setDescription(group.getDescription());
         response.setId(group.getId());
         response.setCategory(group.getGroupCategory());
-        response.setUserTotalBalance(BigDecimal.valueOf(1500));
 
+        // Calculate balance dynamically based on splits
+
+        BigDecimal myBalance = splitRepository.getUserNetBalanceInGroup(currentUserId, id);
+
+        // If query returns null (no expenses yet), default to ZERO
+        response.setUserTotalBalance(myBalance != null ? myBalance : BigDecimal.ZERO);
+
+        // 2. Fetch Members
         List<UserDto> users = groupMemberRepository
                 .findUserIdsByGroupId(id)
                 .stream()
-                .map((uId) -> userRepository.getUserById(uId))
+                .map((uId) -> userRepository.getUserById(uId)) // Ensure this method exists or use findById
                 .map(ConvertDto::userToUserdto)
                 .toList();
 
         response.setMembers(users);
 
-//        TODO
-//        Create logic for get Expense response and Balance Response
+        // 3. FETCH REAL EXPENSES (The Integration)
+        // We call the method we created in the previous step
+        List<ExpenseResponse> realExpenses = expenseService.getExpensesByGroup(id);
+        response.setExpenses(realExpenses);
 
-        BalanceResponse balanceResponse = new BalanceResponse();
-        balanceResponse.setTo("Bhushan");
-        balanceResponse.setFrom("GOGO");
-        balanceResponse.setAmount(BigDecimal.valueOf(1000));
-
-        List<BalanceResponse> balanses = new ArrayList<>();
-        balanses.add(balanceResponse);
-
-        ExpenseResponse expenseResponse = new ExpenseResponse();
-        expenseResponse.setAmount(BigDecimal.valueOf(1000));
-        expenseResponse.setId(1L);
-        expenseResponse.setCategory("Test");
-        expenseResponse.setPayerName("Bhushan");
-
-        List<ExpenseResponse> expenses = new ArrayList<>();
-        expenses.add(expenseResponse);
-
-        response.setBalances(balanses);
-        response.setExpenses(expenses);
+        // 4. Balances (Still TODO - Logic for simplifying debts is complex)
+        // For now, return empty list or dummy until we build SettlementService
+        response.setBalances(new ArrayList<>());
 
         return response;
     }

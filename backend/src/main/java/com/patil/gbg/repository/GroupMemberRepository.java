@@ -35,4 +35,8 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long >
             where gm.group.id = :groupId
             """)
     Integer countMembersByGroupId(Long groupId);
+
+    // efficient check: counts how many of these users are actually in the group
+    @Query("SELECT COUNT(gm) FROM GroupMember gm WHERE gm.group.id = :groupId AND gm.user.id IN :userIds")
+    Long countMembersInGroup(@Param("groupId") Long groupId, @Param("userIds") List<Long> userIds);
 }
