@@ -23,7 +23,7 @@ const ExpenseList = ({ expenses }) => {
     return (
         <div className="list-group list-group-flush">
             {expenses.map((expense) => {
-                const { day, month } = formatDate(expense.date);
+                const { day, month } = formatDate(expense.createdAt);
                 
                 return (
                     <div key={expense.id} className="list-group-item px-0 py-3 d-flex align-items-center bg-transparent">
