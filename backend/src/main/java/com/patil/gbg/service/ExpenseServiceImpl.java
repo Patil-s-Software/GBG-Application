@@ -13,6 +13,7 @@ import com.patil.gbg.repository.ExpenseRepository;
 import com.patil.gbg.repository.GroupMemberRepository;
 import com.patil.gbg.repository.GroupRepository;
 import com.patil.gbg.repository.UserRepository;
+import com.patil.gbg.util.ConvertDto;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -38,7 +39,7 @@ public class ExpenseServiceImpl implements ExpenseService {
 
     @Override
     @Transactional
-    public void createExpense(ExpenseRequest expenseRequest) {
+    public ExpenseResponse createExpense(ExpenseRequest expenseRequest) {
 
         // 1. Validate Group Existence
         Group group = groupRepository.findById(expenseRequest.getGroupId())
@@ -124,7 +125,15 @@ public class ExpenseServiceImpl implements ExpenseService {
         expense.setSplits(splits);
 
         // 10. Save (Cascade will save all Splits automatically)
-        expenseRepository.save(expense);
+        Expense savedExpense = expenseRepository.save(expense);
+
+        ExpenseResponse response = new ExpenseResponse();
+        response.setPayerName(payer.getFull_name());
+        response.setCreatedAt(savedExpense.getCreated_at());
+        response.setCategory(savedExpense.getExpenseCategory().toString());
+        response.setAmount(savedExpense.getAmount());
+        response.setDescription(savedExpense.getDescription());
+        return response;
     }
 
 
