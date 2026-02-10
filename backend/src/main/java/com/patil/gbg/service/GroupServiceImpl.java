@@ -2,6 +2,8 @@ package com.patil.gbg.service;
 
 import com.patil.gbg.dto.*;
 import com.patil.gbg.entities.Group;
+import com.patil.gbg.entities.Split;
+import com.patil.gbg.entities.User;
 import com.patil.gbg.exceptions.ResourceNotFoundException;
 import com.patil.gbg.repository.GroupMemberRepository;
 import com.patil.gbg.repository.GroupRepository;
@@ -18,9 +20,8 @@ import org.springframework.transaction.annotation.Transactional;
 import static com.patil.gbg.util.ConvertDto.groupEntityToDto;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.Date;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class GroupServiceImpl implements GroupService{
@@ -171,11 +172,95 @@ public class GroupServiceImpl implements GroupService{
         List<ExpenseResponse> realExpenses = expenseService.getExpensesByGroup(id);
         response.setExpenses(realExpenses);
 
-        // 4. Balances (Still TODO - Logic for simplifying debts is complex)
-        // For now, return empty list or dummy until we build SettlementService
-        response.setBalances(new ArrayList<>());
+        // 4. Balances
+
+        List<BalanceResponse> simplifiedBalances = calculateSimplifiedDebts(id);
+        response.setBalances(simplifiedBalances);
 
         return response;
+    }
+
+
+    // Add this helper method inside GroupServiceImpl.java
+
+    private List<BalanceResponse> calculateSimplifiedDebts(Long groupId) {
+        // 1. Fetch all raw debts
+        List<Split> splits = splitRepository.findAllUnsettledForGroup(groupId);
+
+        // 2. Calculate Net Balance for each user
+        // (Positive = Owed money, Negative = Owes money)
+        Map<Long, BigDecimal> netBalances = new HashMap<>();
+
+        for (Split split : splits) {
+            Long payerId = split.getExpense().getPayer_id();
+            Long borrowerId = split.getUserId();
+            BigDecimal amount = split.getAmountOwed();
+
+            // Payer gets +Amount
+            netBalances.merge(payerId, amount, BigDecimal::add);
+            // Borrower gets -Amount
+            netBalances.merge(borrowerId, amount.negate(), BigDecimal::add);
+        }
+
+        // 3. Separate into Debtors (Negative) and Creditors (Positive)
+        // We filter out ZERO balances because they are already settled
+        List<Long> debtors = new ArrayList<>();
+        List<Long> creditors = new ArrayList<>();
+
+        for (Map.Entry<Long, BigDecimal> entry : netBalances.entrySet()) {
+            if (entry.getValue().compareTo(BigDecimal.ZERO) < 0) {
+                debtors.add(entry.getKey());
+            } else if (entry.getValue().compareTo(BigDecimal.ZERO) > 0) {
+                creditors.add(entry.getKey());
+            }
+        }
+
+        // 4. Match them up (Greedy Approach)
+        List<BalanceResponse> simplifiedDebts = new ArrayList<>();
+
+        // Need a way to map IDs to Names for the response
+        // Fetch all relevant users in one query for performance
+        Set<Long> allUserIds = new HashSet<>();
+        allUserIds.addAll(debtors);
+        allUserIds.addAll(creditors);
+        Map<Long, String> userNames = userRepository.findAllById(allUserIds)
+                .stream().collect(Collectors.toMap(User::getId, User::getFull_name));
+
+        int i = 0; // Iterator for debtors
+        int j = 0; // Iterator for creditors
+
+        while (i < debtors.size() && j < creditors.size()) {
+            Long debtorId = debtors.get(i);
+            Long creditorId = creditors.get(j);
+
+            BigDecimal debtAmount = netBalances.get(debtorId).abs();
+            BigDecimal creditAmount = netBalances.get(creditorId);
+
+            BigDecimal settledAmount = debtAmount.min(creditAmount);
+
+            // Record the transaction
+            BalanceResponse response = new BalanceResponse();
+            response.setFrom(userNames.get(debtorId));
+            response.setTo(userNames.get(creditorId));
+            response.setAmount(settledAmount);
+            simplifiedDebts.add(response);
+
+            // Adjust remaining balances
+            netBalances.put(debtorId, netBalances.get(debtorId).add(settledAmount));
+            netBalances.put(creditorId, netBalances.get(creditorId).subtract(settledAmount));
+
+            // Move pointers if fully settled
+            // Using compareTo with a small epsilon is safer for BigDecimal,
+            // but checking against ZERO is usually fine for currency if scale is consistent.
+            if (netBalances.get(debtorId).compareTo(BigDecimal.ZERO) == 0) {
+                i++;
+            }
+            if (netBalances.get(creditorId).compareTo(BigDecimal.ZERO) == 0) {
+                j++;
+            }
+        }
+
+        return simplifiedDebts;
     }
 
 }
