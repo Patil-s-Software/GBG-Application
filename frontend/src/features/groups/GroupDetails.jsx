@@ -126,7 +126,7 @@ const GroupDetails = () => {
                                             fontSize: '10px'
                                         }}
                                     >
-                                        {m?.name ? m.name.charAt(0).toUpperCase() : '?'}
+                                        {m?.full_name ? m.full_name.charAt(0).toUpperCase() : '?'}
                                     </div>
                                 ))}
                             </div>
