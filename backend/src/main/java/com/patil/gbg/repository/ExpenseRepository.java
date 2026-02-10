@@ -14,4 +14,11 @@ public interface ExpenseRepository extends JpaRepository<Expense, Long> {
     // "JOIN FETCH e.splits" ensures we get splits in the same query
     @Query("SELECT e FROM Expense e LEFT JOIN FETCH e.splits s WHERE e.group_id = :groupId ORDER BY e.created_at DESC")
     List<Expense> findByGroupId(@Param("groupId") Long groupId);
+
+    // Fetch top 5 recent expenses from groups where the user is a member
+    @Query("SELECT e FROM Expense e " +
+            "JOIN GroupMember gm ON e.group_id = gm.group.id " +
+            "WHERE gm.user.id = :userId " +
+            "ORDER BY e.created_at DESC LIMIT 5")
+    List<Expense> findRecentActivityForUser(@Param("userId") Long userId);
 }
