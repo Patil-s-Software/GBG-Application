@@ -99,18 +99,18 @@ const MOCK_DASHBOARD_DATA = {
 
 export const getDashboardData = async () => {
     // SIMULATE API CALL
-    return new Promise((resolve) => {
-        setTimeout(() => {
-            resolve(MOCK_DASHBOARD_DATA);
-        }, 800); // 0.8 second delay
-    });
+    // return new Promise((resolve) => {
+    //     setTimeout(() => {
+    //         resolve(MOCK_DASHBOARD_DATA);
+    //     }, 800); // 0.8 second delay
+    // });
 
-    /* // REAL API CALL (Uncomment later)
+ // REAL API CALL (Uncomment later)
     try {
-        const response = await api.get('/dashboard/summary');
+        const response = await api.get('/api/dashboard');
         return response.data;
     } catch (error) {
         throw error;
     }
-    */
+
 };

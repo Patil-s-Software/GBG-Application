@@ -1,27 +1,32 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 
-const ActiveGroups = ({ groups }) => {
+// 1. Accept 'onCreateGroup' as a prop
+const ActiveGroups = ({ groups, onCreateGroup }) => {
     const navigate = useNavigate();
 
+    // Case 1: No Groups Found
     if (!groups || groups.length === 0) {
         return (
-            <div className="text-center py-5 border rounded bg-light">
-                <p className="text-muted mb-2">You don't have any groups yet.</p>
+            <div className="text-center py-5 border rounded bg-body-tertiary animate-fade-in">
+                <p className="text-body-secondary mb-3">You don't have any groups yet.</p>
                 <button 
                     className="btn btn-sm btn-primary"
-                    onClick={() => navigate('/groups/create')}
+                    // 2. Trigger the Modal function instead of navigating
+                    onClick={onCreateGroup} 
                 >
-                    + Create Group
+                    <i className="bi bi-plus-lg me-1"></i>
+                    Create Group
                 </button>
             </div>
         );
     }
 
+    // Case 2: List of Groups
     return (
         <div className="row g-3">
             {groups.map((group) => (
-                <div key={group.id} className="col-md-6">
+                <div key={group.id} className="col-md-6 col-lg-4">
                     <div 
                         className="card h-100 shadow-sm border hover-shadow transition-all" 
                         style={{ cursor: 'pointer' }}
@@ -33,7 +38,7 @@ const ActiveGroups = ({ groups }) => {
                                     {group.name}
                                 </h6>
                                 <span className="badge bg-light text-secondary border">
-                                    {group.currency}
+                                    {group.category}
                                 </span>
                             </div>
                             
@@ -65,19 +70,26 @@ const ActiveGroups = ({ groups }) => {
                 </div>
             ))}
             
-            {/* Quick Add Button Card */}
-            <div className="col-md-6">
-                <div 
-                    className="card h-100 border-dashed d-flex align-items-center justify-content-center bg-light text-muted"
-                    style={{ borderStyle: 'dashed', cursor: 'pointer', minHeight: '140px' }}
-                    onClick={() => navigate('/groups/create')}
-                >
-                    <div className="text-center">
-                        <i className="bi bi-plus-circle fs-3 mb-2 d-block"></i>
-                        <span>Create New Group</span>
-                    </div>
-                </div>
-            </div>
+            {/* Quick Add Button Card (Appears at the end of the list) */}
+            <div className="col-md-6 col-lg-4">
+    <div 
+        // 1. CHANGED: bg-light -> bg-body-tertiary
+        // 2. CHANGED: text-muted -> text-body-secondary
+        className="card h-100 d-flex align-items-center justify-content-center bg-body-tertiary text-body-secondary border"
+        style={{ 
+            borderStyle: 'dashed', 
+            cursor: 'pointer', 
+            minHeight: '140px' 
+        }}
+        onClick={onCreateGroup}
+    >
+        <div className="text-center">
+            {/* 3. Icon inherits the text color now */}
+            <i className="bi bi-plus-circle fs-3 mb-2 d-block"></i>
+            <span>Create New Group</span>
+        </div>
+    </div>
+</div>
         </div>
     );
 };

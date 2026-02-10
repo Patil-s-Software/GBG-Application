@@ -8,11 +8,14 @@ import DashboardStats from '../../components/common/DashboardStats';
 import SettlementList from '../../components/common/SettlementList';
 import ActivityFeed from '../../components/common/ActivityFeed';
 import ActiveGroups from '../../components/common/ActiveGroups'; // (Assumed you create this similarly)
+import CreateGroupModal from '../../components/common/CreateGroupModal';
 
 const Dashboard = () => {
     const { user } = useAuth();
     const [data, setData] = useState(null);
     const [loading, setLoading] = useState(true);
+
+    const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
     useEffect(() => {
         const fetchData = async () => {
@@ -50,7 +53,15 @@ const Dashboard = () => {
                     
                     {/* 3. Active Groups Grid */}
                     <h5 className="fw-bold mb-3">Your Groups</h5>
-                    <ActiveGroups groups={data?.groups} />
+                    <ActiveGroups 
+                        groups={data.groups} 
+                        onCreateGroup={() => setIsCreateModalOpen(true)} 
+                    />
+
+                    <CreateGroupModal 
+                        isOpen={isCreateModalOpen} 
+                        onClose={() => setIsCreateModalOpen(false)} 
+                    />
                 </div>
 
                 {/* Right Column (Side Content) */}

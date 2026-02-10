@@ -21,4 +21,25 @@ public interface SplitRepository extends JpaRepository<Split, Long> {
     // SplitRepository.java
     @Query("SELECT s FROM Split s JOIN FETCH s.expense e WHERE e.group_id = :groupId AND s.isSettled = false")
     List<Split> findAllUnsettledForGroup(@Param("groupId") Long groupId);
+
+    // 1. Calculate Total Amount I OWE to others (Global)
+    @Query("SELECT COALESCE(SUM(s.amountOwed), 0) FROM Split s " +
+            "WHERE s.userId = :userId AND s.isSettled = false " +
+            "AND s.expense.payer_id != :userId") // Exclude self-splits
+    BigDecimal getTotalIOwe(@Param("userId") Long userId);
+
+    // 2. Calculate Total Amount Others Owe ME (Global)
+    @Query("SELECT COALESCE(SUM(s.amountOwed), 0) FROM Split s " +
+            "JOIN s.expense e " +
+            "WHERE e.payer_id = :userId AND s.isSettled = false " +
+            "AND s.userId != :userId") // Exclude self-splits
+    BigDecimal getTotalOwedToMe(@Param("userId") Long userId);
+
+//    // 3. Existing Group Balance Query (Keep this)
+//    @Query("SELECT " +
+//            "COALESCE(SUM(CASE WHEN e.payer_id = :userId AND s.userId != :userId THEN s.amountOwed ELSE 0 END), 0) - " +
+//            "COALESCE(SUM(CASE WHEN s.userId = :userId AND e.payer_id != :userId THEN s.amountOwed ELSE 0 END), 0) " +
+//            "FROM Split s JOIN s.expense e " +
+//            "WHERE e.group_id = :groupId AND s.isSettled = false")
+//    BigDecimal getUserNetBalanceInGroup(@Param("userId") Long userId, @Param("groupId") Long groupId);
 }
