@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import java.math.BigDecimal;
+import java.util.List;
 
 public interface SplitRepository extends JpaRepository<Split, Long> {
 
@@ -16,4 +17,8 @@ public interface SplitRepository extends JpaRepository<Split, Long> {
             "WHERE e.group_id = :groupId " +
             "AND s.isSettled = false")
     BigDecimal getUserNetBalanceInGroup(@Param("userId") Long userId, @Param("groupId") Long groupId);
+
+    // SplitRepository.java
+    @Query("SELECT s FROM Split s JOIN FETCH s.expense e WHERE e.group_id = :groupId AND s.isSettled = false")
+    List<Split> findAllUnsettledForGroup(@Param("groupId") Long groupId);
 }
