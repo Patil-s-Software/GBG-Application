@@ -16,7 +16,6 @@ public class UserDto {
 
     private String avatar_url;
 
-    @NotBlank(message = "Mobile number is required")
     @Pattern(regexp = "^\\d{10}$", message = "Only digits are allowed")
     private String mobile_number;
 

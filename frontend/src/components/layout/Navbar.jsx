@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import Logo from '../common/Logo';
+import { getAvatar } from '../../util/avatarHelper';
+
 
 const Navbar = ({ onToggleSidebar }) => {
     const { user, logout } = useAuth();
@@ -40,7 +42,7 @@ const Navbar = ({ onToggleSidebar }) => {
                                 aria-expanded={isDropdownOpen}
                             >
                                 <div className="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" style={{ width: '32px', height: '32px' }}>
-                                    {user.full_name ? user.full_name[0].toUpperCase() : 'U'}
+                                    {getAvatar(user?.avatar_url) || (user?.full_name ? user.full_name[0].toUpperCase() : 'U')}
                                 </div>
                                 {/* UPDATE 3: Removed 'text-dark' so text turns white in dark mode */}
                                 <span className="d-none d-md-block small fw-bold">

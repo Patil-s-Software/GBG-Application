@@ -22,12 +22,12 @@ public class UserController {
     @Autowired
     private UserService userService;
 
-    @PatchMapping
+    @PutMapping
     public ResponseEntity<UserDto> updateUser(@Valid @RequestBody UserDto userDto) {
 
         Long userId = LoggedInUserProvider.getUserId();
-        UserDto updateuser = userService.updateUser(userDto, userId);
-        return ResponseEntity.ok(updateuser);
+        UserDto updateUser = userService.updateUser(userDto, userId);
+        return ResponseEntity.ok(updateUser);
     }
 
     @DeleteMapping
