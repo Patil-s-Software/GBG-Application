@@ -14,6 +14,7 @@ import MembersListModal from '../../components/common/MembersListModal';
 
 // Utilities
 import { categoryNameConverter } from '../../util/categoryConverter';
+import { getAvatar } from '../../util/avatarHelper';
 
 const GroupDetails = () => {
     const { id } = useParams();
@@ -126,7 +127,7 @@ const GroupDetails = () => {
                                             fontSize: '10px'
                                         }}
                                     >
-                                        {m?.full_name ? m.full_name.charAt(0).toUpperCase() : '?'}
+                                        {getAvatar(m?.avatar_url) || (m?.full_name ? m.full_name[0].toUpperCase() : 'U')}
                                     </div>
                                 ))}
                             </div>

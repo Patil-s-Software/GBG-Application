@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import Modal from './Modal';
 import Button from './Button';
+import { getAvatar } from '../../util/avatarHelper';
 
 const MembersListModal = ({ isOpen, onClose, members, onAddMember }) => {
     const [isAdding, setIsAdding] = useState(false);
@@ -45,7 +46,7 @@ const MembersListModal = ({ isOpen, onClose, members, onAddMember }) => {
                                 className="rounded-circle bg-primary-subtle text-primary fw-bold d-flex align-items-center justify-content-center me-3" 
                                 style={{ width: '40px', height: '40px' }}
                             >
-                                {member.full_name.charAt(0).toUpperCase()}
+                                {getAvatar(member?.avatar_url) || (member?.full_name ? member.full_name[0].toUpperCase() : 'U')}
                             </div>
                             
                             {/* User Details */}

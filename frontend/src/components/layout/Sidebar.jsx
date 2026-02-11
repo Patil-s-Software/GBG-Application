@@ -10,7 +10,7 @@ const Sidebar = ({ isOpen, onClose }) => {
         { name: 'Dashboard', path: '/dashboard', icon: 'bi-speedometer2', comingSoon: false },
         { name: 'My Groups', path: '/groups', icon: 'bi-people', comingSoon: false },
         { name: 'Activity', path: '/activity', icon: 'bi-lightning', comingSoon: true }, // Disabled
-        { name: 'Settings', path: '/settings', icon: 'bi-gear', comingSoon: true },      // Disabled
+        { name: 'Settings', path: '/settings', icon: 'bi-gear', comingSoon: false },      // Disabled
     ];
 
     const handleLinkClick = (e, isDisabled) => {

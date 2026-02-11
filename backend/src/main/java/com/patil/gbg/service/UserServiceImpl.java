@@ -49,13 +49,15 @@ public class UserServiceImpl implements UserService{
     @Override
     public UserDto updateUser(UserDto userDto, Long userId) {
 
+        System.out.println("Avatar: " + userDto.getAvatar_url());
+
         User user = userRepository.findById(userId)
                 .orElseThrow(()-> new ResourceNotFoundException("User","Id", userId));
 
         if(userDto.getAvatar_url() != null)
             user.setAvatar_url(userDto.getAvatar_url());
 
-        if(userDto.getFull_name() != null && user.getFull_name().isEmpty())
+        if(userDto.getFull_name() != null && !userDto.getFull_name().isEmpty())
             user.setFull_name(userDto.getFull_name());
 
         if(userDto.getMobile_number() != null)

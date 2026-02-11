@@ -10,6 +10,7 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import GroupList from './components/common/GroupList';
 import GroupDetails from './features/groups/GroupDetails';
+import SettingsPage from './features/setting/SettingsPage';
 
 function App() {
   return (
@@ -36,6 +37,7 @@ function App() {
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/groups" element={<GroupList />} />
                 <Route path="/groups/:id" element={<GroupDetails/>} />
+                <Route path="/settings" element={<SettingsPage />} />
             </Route>
           </Route>
 
