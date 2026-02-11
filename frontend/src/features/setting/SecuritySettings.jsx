@@ -71,7 +71,7 @@ const SecuritySettings = () => {
                 <div className="bg-danger-subtle border border-danger rounded p-3">
                     <h6 className="text-danger fw-bold">Danger Zone</h6>
                     <p className="small text-body-secondary mb-2">Once you delete your account, there is no going back. Please be certain.</p>
-                    <button className="btn btn-sm btn-outline-danger bg-white">Delete Account</button>
+                    <button disabled className="btn btn-sm btn-outline-danger bg-white">Delete Account</button>
                 </div>
             </div>
         </div>

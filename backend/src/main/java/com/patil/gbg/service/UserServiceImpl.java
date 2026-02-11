@@ -49,8 +49,6 @@ public class UserServiceImpl implements UserService{
     @Override
     public UserDto updateUser(UserDto userDto, Long userId) {
 
-        System.out.println("Avatar: " + userDto.getAvatar_url());
-
         User user = userRepository.findById(userId)
                 .orElseThrow(()-> new ResourceNotFoundException("User","Id", userId));
 
