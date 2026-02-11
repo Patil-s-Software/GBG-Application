@@ -140,6 +140,12 @@ public class GroupServiceImpl implements GroupService{
         GroupDetailsResponse response = new GroupDetailsResponse();
 
         Long currentUserId = LoggedInUserProvider.getUserId();
+        if (currentUserId == null || currentUserId <= 0) {
+            throw new IllegalArgumentException("Invalid user ID");
+        }
+        if (!groupMemberRepository.existsByUserIdAndGroupId(currentUserId,id)) {
+            throw new ResourceNotFoundException("User", "id", currentUserId);
+        }
 
         // 1. Fetch Basic Group Info
         Group group = groupRepo.findById(id)
