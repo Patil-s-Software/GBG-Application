@@ -3,6 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import { register } from '../../services/authService';
 import gsap from 'gsap';
 import styles from '../../common/style/RegisterForm.module.css';
+import { ReactComponent as LogoSvg } from "../../assets/logo.svg";
 
 const RegisterForm = () => {
     const navigate = useNavigate();
@@ -221,16 +222,7 @@ const RegisterForm = () => {
                 {/* Logo */}
                 <div className={styles.logoContainer} ref={logoContainerRef}>
                     <div className={styles.logoCircle}>
-                        <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
-                            <path d="M20 5L28 12V20L20 27L12 20V12L20 5Z" fill="url(#logoGradientRegister)" stroke="white" strokeWidth="2"/>
-                            <circle cx="20" cy="19" r="4" fill="white"/>
-                            <defs>
-                                <linearGradient id="logoGradientRegister" x1="12" y1="5" x2="28" y2="27">
-                                    <stop offset="0%" stopColor="var(--primary-color)" />
-                                    <stop offset="100%" stopColor="var(--secondary-color)" />
-                                </linearGradient>
-                            </defs>
-                        </svg>
+                        <LogoSvg />
                     </div>
                 </div>
 
