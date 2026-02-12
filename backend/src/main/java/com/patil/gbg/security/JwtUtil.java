@@ -1,6 +1,6 @@
 package com.patil.gbg.security;
 
-import com.patil.gbg.entities.User; // Import your User Entity
+import com.patil.gbg.entities.User;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
@@ -38,7 +38,6 @@ public class JwtUtil {
     }
 
     // 2. NEW METHOD (Used for Refresh Token flow)
-    // We overload it to accept the Database Entity 'User' directly
     public String generateTokenFromEntity(User user) {
         return Jwts.builder()
                 .setSubject(user.getEmail()) // Assuming Email is the username
