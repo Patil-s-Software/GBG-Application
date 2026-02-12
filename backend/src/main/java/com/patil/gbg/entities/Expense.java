@@ -9,6 +9,7 @@ import org.hibernate.annotations.CreationTimestamp;
 import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
+import java.util.UUID;
 
 @Entity
 @AllArgsConstructor
@@ -26,7 +27,7 @@ public class Expense {
     private  Long payer_id;
 
     @Column(nullable = false)
-    private Long group_id;
+    private UUID group_id;
 
     @Column(nullable = false)
     private BigDecimal amount;

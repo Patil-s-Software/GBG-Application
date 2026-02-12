@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class GroupMemberServiceImpl implements GroupMemberService {
@@ -39,16 +40,16 @@ public class GroupMemberServiceImpl implements GroupMemberService {
     }
 
     @Transactional
-    public void deleteAllMemberInAGroup(Long groupId){
+    public void deleteAllMemberInAGroup(UUID groupId){
         groupMemberRepository.deleteAllByGroupId(groupId);
     }
 
     @Transactional
     @Override
-    public void addUsers(List<String> emails, Long groupId) {
+    public void addUsers(List<String> emails, UUID groupId) {
 
 
-        Group group = groupRepository.findById(groupId).orElseThrow(() -> new ResourceNotFoundException("Group", "id", groupId));
+        Group group = groupRepository.findById(groupId).orElseThrow(() -> new ResourceNotFoundException("Group", "id", String.valueOf(groupId)));
 
 
         Long loggedInUserId = LoggedInUserProvider.getUserId();
@@ -93,10 +94,10 @@ public class GroupMemberServiceImpl implements GroupMemberService {
     }
 
     @Override
-    public void removeUserFromGroup(Long groupId, String email) {
+    public void removeUserFromGroup(UUID groupId, String email) {
         Group group = groupRepository.findById(groupId)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException("Group", "id", groupId)
+                        new ResourceNotFoundException("Group", "id", String.valueOf(groupId))
                 );
 
         User user = (User) userRepository.findByEmail(email)

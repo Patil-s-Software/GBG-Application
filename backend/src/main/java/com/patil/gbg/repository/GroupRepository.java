@@ -6,6 +6,8 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 @Repository
 public interface GroupRepository extends JpaRepository<Group, Long> {
@@ -19,4 +21,7 @@ public interface GroupRepository extends JpaRepository<Group, Long> {
             """)
     List<Group> findGroupsByUserId(Long userId);
 
+    Optional<Group> findById(UUID id);
+
+    void deleteById(UUID groupId);
 }

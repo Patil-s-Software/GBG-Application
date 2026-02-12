@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.util.Date;
+import java.util.UUID;
 
 @Entity
 @Table(name = "user_groups")
@@ -14,9 +15,9 @@ import java.util.Date;
 public class Group {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "group_id")
-    private Long id;
+    private UUID id;
 
     @Column(nullable = false, length = 50)
     private String name;

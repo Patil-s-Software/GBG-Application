@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 
 @Data
 @NoArgsConstructor
@@ -22,7 +23,7 @@ public class ExpenseRequest {
     private BigDecimal amount;
 
     @NotNull(message = "GroupId is required")
-    private Long groupId;
+    private UUID groupId;
 
     @NotBlank(message = "Payer email is required")
     @Email(message = "Invalid payer email format")

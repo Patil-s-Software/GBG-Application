@@ -5,10 +5,11 @@ import lombok.Data;
 import org.springframework.boot.context.properties.bind.DefaultValue;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
 @Data
 public class GroupResponseDto {
-    private Long id;
+    private UUID id;
     private String groupName;
     private String groupCategory;
     private BigDecimal balance = BigDecimal.ZERO;
