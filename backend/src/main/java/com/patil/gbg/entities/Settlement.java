@@ -1,11 +1,11 @@
 package com.patil.gbg.entities;
 
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
 
+import java.math.BigDecimal;
 import java.util.Date;
 
 @Entity
@@ -15,15 +15,25 @@ import java.util.Date;
 public class Settlement {
 
     @Id
-    private Integer id;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
-    private Integer group_id;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "group_id", nullable = false)
+    private Group groupId;
 
-    private Integer payer_id;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "payer_id", nullable = false)
+    private User payerId;
 
-    private Integer payee_id;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "payee_id", nullable = false)
+    private Long payee_id;
 
-    private Double amount;
+    @Column(nullable = false)
+    private BigDecimal amount;
 
+    @CreationTimestamp
+    @Column(updatable = false)
     private Date created_at;
 }
