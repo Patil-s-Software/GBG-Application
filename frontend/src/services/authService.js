@@ -1,39 +1,27 @@
-import api from "./api"; // axios instance with interceptor
+import api from "./api"; 
 
-// ---------------- LOGIN ----------------
 export const login = async (username, password) => {
-    const response = await api.post("/auth/login", { username, password });
-
-    const { token } = response.data;
-
-    if (token) {
-        localStorage.setItem("token", token);
+    // Matches AuthController @PostMapping("/auth/login")
+    const response = await api.post('/auth/login', { username, password });
+    
+    if (response.data.token) {
+        
+        localStorage.setItem('token', response.data.token);
+        localStorage.setItem('refreshToken', response.data.refreshToken); 
+        localStorage.setItem('user', JSON.stringify(response.data));
     }
-
     return response.data;
 };
 
-// ---------------- REGISTER ----------------
-export const register = async (userData) => {
-    return (await api.post("/auth/register", userData)).data;
-};
-
-// ---------------- LOGOUT ----------------
 export const logout = () => {
-    localStorage.removeItem("token");
+    localStorage.removeItem('token');
+    localStorage.removeItem('refreshToken');
+    localStorage.removeItem('user');
+    window.location.href = '/login';
 };
 
-// // ---------------- GET CURRENT USER ----------------
-// export const getCurrentUser = async () => {
-//     const response = await api.get("/users");
-//     return response.data;
-// };
-
-// ---------------- TOKEN UTILS ----------------
-export const getToken = () => {
-    return localStorage.getItem("token");
-};
-
-export const isLoggedIn = () => {
-    return !!localStorage.getItem("token");
+export const register = async (userData) => {
+    // Matches AuthController @PostMapping("/auth/register")
+    const response = await api.post("/auth/register", userData);
+    return response.data;
 };
