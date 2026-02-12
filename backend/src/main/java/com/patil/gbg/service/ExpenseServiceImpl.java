@@ -138,7 +138,7 @@ public class ExpenseServiceImpl implements ExpenseService {
 
 
     @Override
-    public List<ExpenseResponse> getExpensesByGroup(Long groupId) {
+    public List<ExpenseResponse> getExpensesByGroup(UUID groupId) {
         // 1. Fetch Expenses (and Splits via Join Fetch)
         List<Expense> expenses = expenseRepository.findByGroupId(groupId);
 

@@ -15,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/group")
@@ -52,14 +53,14 @@ public class GroupController {
 //    }
 
     @PutMapping("/update/{groupId}")
-    public ResponseEntity<GroupDto> updateGroupInfo(@Valid @RequestBody GroupDto dto, @PathVariable Long groupId) {
+    public ResponseEntity<GroupDto> updateGroupInfo(@Valid @RequestBody GroupDto dto, @PathVariable UUID groupId) {
 
         GroupDto updatedGroup = groupService.updateGroupInfo(dto, groupId);
         return ResponseEntity.ok(updatedGroup); // 200 OK
     }
 
     @DeleteMapping("/delete/{groupId}")
-    public ResponseEntity<ApiResponse> deleteGroup(@PathVariable Long groupId) {
+    public ResponseEntity<ApiResponse> deleteGroup(@PathVariable UUID groupId) {
         groupService.deleteGroup(groupId);
         return new ResponseEntity<ApiResponse>(new ApiResponse("Group Deleted !", true), HttpStatus.OK);
     }
@@ -70,7 +71,7 @@ public class GroupController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<GroupDetailsResponse> getGroupDetails(@PathVariable Long id){
+    public ResponseEntity<GroupDetailsResponse> getGroupDetails(@PathVariable UUID id){
         return new ResponseEntity<>(groupService.getGroupDetails(id), HttpStatus.OK);
     }
 

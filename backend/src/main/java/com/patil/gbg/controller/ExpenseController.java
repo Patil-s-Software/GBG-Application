@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/expenses")
@@ -25,7 +26,7 @@ public class ExpenseController {
     }
 
     @GetMapping("/group/{groupId}")
-    public ResponseEntity<List<ExpenseResponse>> getGroupExpenses(@PathVariable Long groupId) {
+    public ResponseEntity<List<ExpenseResponse>> getGroupExpenses(@PathVariable UUID groupId) {
         List<ExpenseResponse> expenses = expenseService.getExpensesByGroup(groupId);
         return ResponseEntity.ok(expenses);
     }
