@@ -43,7 +43,7 @@ public class ExpenseServiceImpl implements ExpenseService {
 
         // 1. Validate Group Existence
         Group group = groupRepository.findById(expenseRequest.getGroupId())
-                .orElseThrow(() -> new ResourceNotFoundException("Group", "Id", expenseRequest.getGroupId()));
+                .orElseThrow(() -> new ResourceNotFoundException("Group", "Id", String.valueOf(expenseRequest.getGroupId())));
 
         // 2. Fetch Payer (User who paid)
         User payer = userRepository.findByEmail(expenseRequest.getPayerEmail())
