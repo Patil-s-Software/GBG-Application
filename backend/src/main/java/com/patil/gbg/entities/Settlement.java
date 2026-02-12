@@ -28,7 +28,7 @@ public class Settlement {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "payee_id", nullable = false)
-    private Long payee_id;
+    private User payee_id;
 
     @Column(nullable = false)
     private BigDecimal amount;
