@@ -36,6 +36,10 @@ public interface SplitRepository extends JpaRepository<Split, Long> {
             "AND s.userId != :userId") // Exclude self-splits
     BigDecimal getTotalOwedToMe(@Param("userId") Long userId);
 
+    // SplitRepository.java
+    @Query("SELECT s FROM Split s WHERE s.userId = :userId OR s.expense.payer_id = :userId AND s.isSettled = false")
+    List<Split> findAllSplitsInvolvingUser(@Param("userId") Long userId);
+
 //    // 3. Existing Group Balance Query (Keep this)
 //    @Query("SELECT " +
 //            "COALESCE(SUM(CASE WHEN e.payer_id = :userId AND s.userId != :userId THEN s.amountOwed ELSE 0 END), 0) - " +
