@@ -1,68 +1,49 @@
-import React from 'react';
-import { categoryNameConverter } from '../../util/categoryConverter';
+import React, { useState } from 'react';
+import ExpenseItem from './ExpenseItem';
+import ExpenseDetailModal from './ExpenseDetailModal';
 
 const ExpenseList = ({ expenses }) => {
+    const [selectedExpense, setSelectedExpense] = useState(null);
+    const [showModal, setShowModal] = useState(false);
+
     if (!expenses || expenses.length === 0) {
-        return <div className="text-center py-5 text-muted">No expenses yet. Add one!</div>;
+        return (
+            <div className="text-center py-5">
+                <div className="display-1 text-muted opacity-25 mb-3">💸</div>
+                <h5 className="text-muted">No expenses yet</h5>
+                <p className="small text-muted">Add an expense to get started!</p>
+            </div>
+        );
     }
 
-    // Helper to format date (e.g., "Jan 22")
-    const formatDate = (dateString) => {
-        const date = new Date(dateString);
-        return {
-            day: date.getDate(),
-            month: date.toLocaleString('default', { month: 'short' })
-        };
+    const handleViewClick = (expense) => {
+        setSelectedExpense(expense);
+        setShowModal(true);
     };
 
-    // Category converter to icon
-    const getCategoryIcon = (categoryName) => {
-        return categoryNameConverter(categoryName);
+    const handleCloseModal = () => {
+        setShowModal(false);
+        setTimeout(() => setSelectedExpense(null), 200); // Wait for animation
     };
 
     return (
-        <div className="list-group list-group-flush">
-            {expenses.map((expense) => {
-                const { day, month } = formatDate(expense.createdAt);
-                
-                return (
-                    <div key={expense.id} className="list-group-item px-0 py-3 d-flex align-items-center bg-transparent">
-                        {/* Date Box */}
-                        <div className="text-center me-3 text-muted" style={{ minWidth: '45px' }}>
-                            <div className="small text-uppercase" style={{ fontSize: '0.7rem' }}>{month}</div>
-                            <div className="h5 mb-0 fw-bold">{day}</div>
-                        </div>
+        <>
+            <div className="list-group list-group-flush">
+                {expenses.map((expense) => (
+                    <ExpenseItem 
+                        key={expense.id} 
+                        expense={expense} 
+                        onViewClick={handleViewClick} 
+                    />
+                ))}
+            </div>
 
-                        {/* Icon */}
-                        <div className="me-3 d-none d-sm-flex align-items-center justify-content-center bg-body-tertiary rounded-circle" style={{ width: '40px', height: '40px' }}>
-                            <i className="bi bi-receipt text-secondary"></i>
-                        </div>
-
-                        {/* Details */}
-                        <div className="flex-grow-1">
-                            <div className="d-flex align-items-center gap-2">
-                                <h6 className="mb-0 fw-bold">{expense.description}</h6>
-                                {/* Small Category Badge */}
-                                <span className="badge bg-light text-secondary border fw-normal" style={{ fontSize: '0.65rem' }}>
-                                    {expense.category}
-                                </span>
-                            </div>
-                            <small className="text-muted">
-                                <span className="fw-medium text-primary">{expense.payerName}</span> paid ₹{expense.amount}
-                            </small>
-                        </div>
-                        {/* Action (Optional) */}
-                        <div className="text-end">
-                            <small className="d-block text-muted">lent</small>
-                            <span className="fw-bold text-success">
-                                {/* Logic for "you borrowed/lent" would go here in Sprint 3 */}
-                                View
-                            </span>
-                        </div>
-                    </div>
-                );
-            })}
-        </div>
+            <ExpenseDetailModal 
+                show={showModal} 
+                onHide={handleCloseModal} 
+                expense={selectedExpense} 
+            />
+        </>
     );
 };
 
