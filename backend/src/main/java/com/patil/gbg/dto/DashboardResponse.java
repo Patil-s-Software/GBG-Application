@@ -26,6 +26,7 @@ public class DashboardResponse {
         private String name;
         private BigDecimal amount; // Positive = They owe you, Negative = You owe them
         private String avatar;
+        private String type;
     }
 
     @Data

@@ -40,6 +40,10 @@ public interface SplitRepository extends JpaRepository<Split, Long> {
     @Query("SELECT s FROM Split s WHERE s.userId = :userId OR s.expense.payer_id = :userId AND s.isSettled = false")
     List<Split> findAllSplitsInvolvingUser(@Param("userId") Long userId);
 
+    // Fetch active debts where user 'payerId' owes money to user 'payeeId'
+    @Query("SELECT s FROM Split s WHERE s.userId = :payerId AND s.expense.payer_id = :payeeId AND s.isSettled = false ORDER BY s.id ASC")
+    List<Split> findActiveSplitsBetweenUsers(@Param("payerId") Long payerId, @Param("payeeId") Long payeeId);
+
 //    // 3. Existing Group Balance Query (Keep this)
 //    @Query("SELECT " +
 //            "COALESCE(SUM(CASE WHEN e.payer_id = :userId AND s.userId != :userId THEN s.amountOwed ELSE 0 END), 0) - " +

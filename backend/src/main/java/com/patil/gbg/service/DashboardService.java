@@ -92,58 +92,71 @@ public class DashboardService {
         // -----------------------------
         // 4. DEBTS LIST (Global Aggregation)
         // -----------------------------
+        // -----------------------------
+        // 4. DEBTS LIST (Global Aggregation)
+        // -----------------------------
         List<Split> allSplits = splitRepository.findAllSplitsInvolvingUser(currentUserId);
 
-        // Map<FriendId, Balance> -> Positive means Friend owes Me, Negative means I owe Friend
+        // Map<FriendId, Balance>
+        // Positive (+) = They owe ME
+        // Negative (-) = I owe THEM
         Map<Long, BigDecimal> friendBalances = new HashMap<>();
 
         for (Split split : allSplits) {
+            // ✅ FIX: Access ID safely through the relationship
             Long payerId = split.getExpense().getPayer_id();
             Long borrowerId = split.getUserId();
             BigDecimal amount = split.getAmountOwed();
 
+            // Logic: Who owes whom?
             if (payerId.equals(currentUserId)) {
-                // I paid, so Borrower owes ME (+)
-                // Skip if I paid for myself
-                if (!borrowerId.equals(currentUserId)) {
+                // I PAID -> Borrower owes me (+)
+                if (!borrowerId.equals(currentUserId)) { // Don't count self-payment
                     friendBalances.merge(borrowerId, amount, BigDecimal::add);
                 }
             } else if (borrowerId.equals(currentUserId)) {
-                // Someone else paid, I owe THEM (-)
+                // SOMEONE ELSE PAID -> I owe them (-)
                 friendBalances.merge(payerId, amount.negate(), BigDecimal::add);
             }
         }
 
-        // Convert Map to List<Debt>
+        // --- OPTIMIZATION: Fetch all User Names in ONE Query ---
+        List<User> friends = userRepository.findAllById(friendBalances.keySet());
+        Map<Long, User> friendMap = friends.stream()
+                .collect(Collectors.toMap(User::getId, user -> user));
+
+        // --- BUILD FINAL LIST ---
         List<DashboardResponse.DebtDetail> debts = new ArrayList<>();
 
         for (Map.Entry<Long, BigDecimal> entry : friendBalances.entrySet()) {
             BigDecimal balance = entry.getValue();
 
-            // Filter out settled debts (approx 0)
+            // Only show if debt is not settled (approx non-zero)
             if (balance.compareTo(BigDecimal.ZERO) != 0) {
                 Long friendId = entry.getKey();
-                User friend = userRepository.findById(friendId).orElseThrow(() -> new ResourceNotFoundException("User", "Id", friendId));
+                User friend = friendMap.get(friendId); // Get from cached map
+
+                // Safety check if user not found
+                if (friend == null) continue;
 
                 DashboardResponse.DebtDetail debt = new DashboardResponse.DebtDetail();
                 debt.setUserId(friendId);
                 debt.setName(friend.getFull_name());
                 debt.setAvatar(friend.getAvatar_url());
-                debt.setAmount(balance.abs()); // Always show positive amount
+                debt.setAmount(balance.abs()); // Show positive number
 
-//                // Determine direction
-//                if (balance.compareTo(BigDecimal.ZERO) > 0) {
-//                    debt.set("OWED"); // Green (They owe me)
-//                } else {
-//                    debt.setType("OWE");  // Red (I owe them)
-//                }
+                // Determine Type: OWE vs OWED
+                if (balance.compareTo(BigDecimal.ZERO) > 0) {
+                    debt.setType("OWED"); // Green: They owe me
+                } else {
+                    debt.setType("OWE");  // Red: I owe them
+                }
 
                 debts.add(debt);
             }
         }
 
         response.setDebts(debts);
-
         return response;
     }
 }
