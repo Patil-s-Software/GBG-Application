@@ -28,7 +28,7 @@ public class SettlementService {
     @Autowired private UserRepository userRepository;
 
     // ----------------------------------------------------------------
-    // 1. INITIATE: Calculates Exact Total Debt
+    // 1. INITIATE: Calculate ONE-WAY Debt Only
     // ----------------------------------------------------------------
     @Transactional
     public Settlement initiateSettlement(InitiateSettlementDto dto) {
@@ -39,14 +39,12 @@ public class SettlementService {
         User payee = userRepository.findById(dto.getPayeeId())
                 .orElseThrow(() -> new RuntimeException("Payee not found"));
 
-        // ENFORCE FULL SETTLEMENT: Calculate total active debt
         List<Split> debts = splitRepository.findActiveSplitsBetweenUsers(payerId, payee.getId());
 
         if (debts.isEmpty()) {
-            throw new RuntimeException("You don't owe anything to " + payee.getFull_name());
+            throw new RuntimeException("You don't have any active debts to settle with " + payee.getFull_name());
         }
 
-        // Sum up all split amounts
         BigDecimal totalDebt = debts.stream()
                 .map(Split::getAmountOwed)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -54,17 +52,16 @@ public class SettlementService {
         Settlement tx = new Settlement();
         tx.setPayer(payer);
         tx.setPayee(payee);
-        tx.setAmount(totalDebt); // System calculated, not User input
+        tx.setAmount(totalDebt);
         tx.setMode(PaymentMode.CASH);
         tx.setReferenceId(dto.getNote());
-
-        // Status is automatically set to PENDING by @PrePersist in Entity
+        // status set to PENDING by @PrePersist
 
         return settlementRepository.save(tx);
     }
 
     // ----------------------------------------------------------------
-    // 2. APPROVE: Security Check + Ledger Update
+    // 2. APPROVE: Settle the exact debts fetched
     // ----------------------------------------------------------------
     @Transactional
     public void approveSettlement(UUID transactionId) {
@@ -73,55 +70,42 @@ public class SettlementService {
         Settlement tx = settlementRepository.findById(transactionId)
                 .orElseThrow(() -> new RuntimeException("Transaction not found"));
 
-        // Security Checks
+        // Only Payee can approve
         if (!tx.getPayee().getId().equals(currentUserId)) {
-            throw new RuntimeException("Unauthorized: You are not the receiver.");
+            throw new RuntimeException("Unauthorized");
         }
         if (tx.getStatus() != PaymentStatus.PENDING) {
-            throw new RuntimeException("Transaction is already " + tx.getStatus());
+            throw new RuntimeException("Already processed");
         }
 
-        // 1. Mark Transaction as APPROVED
         tx.setStatus(PaymentStatus.APPROVED);
         settlementRepository.save(tx);
 
-        // 2. SECURE SETTLEMENT LOGIC
-        // Only settle debts up to the transaction amount!
+        // Apply the money to the splits
         settleDebtsInLedger(tx.getPayer().getId(), currentUserId, tx.getAmount());
     }
 
-    // --- The Core Logic ---
     private void settleDebtsInLedger(Long payerId, Long payeeId, BigDecimal amountAvailable) {
-        // Fetch active splits sorted by ID (Oldest first)
+        // Fetch strictly one-way debts (Oldest First)
         List<Split> debts = splitRepository.findActiveSplitsBetweenUsers(payerId, payeeId);
 
         BigDecimal remainingMoney = amountAvailable;
 
         for (Split split : debts) {
-            // If we have used up all the settlement money, STOP.
-            // This protects the "new splits created in between" scenario.
-            if (remainingMoney.compareTo(BigDecimal.ZERO) <= 0) {
-                break;
-            }
+            if (remainingMoney.compareTo(BigDecimal.ZERO) <= 0) break;
 
             BigDecimal splitAmount = split.getAmountOwed();
 
             if (remainingMoney.compareTo(splitAmount) >= 0) {
-                // Case A: Full Settlement of this split
-                // We have enough money to cover this entire debt.
+                // FULL SETTLE
                 split.setIsSettled(true);
                 remainingMoney = remainingMoney.subtract(splitAmount);
             } else {
-                // Case B: Partial Settlement (Rare, but possible if manual amounts allowed)
-                // We have some money left (e.g. 50), but the debt is larger (e.g. 100).
-                // We reduce the debt amount.
+                // PARTIAL SETTLE (Update the amount owed)
                 split.setAmountOwed(splitAmount.subtract(remainingMoney));
                 remainingMoney = BigDecimal.ZERO;
-                // We do NOT mark it as settled, because they still owe the difference.
             }
         }
-
-        // Save changes to the ledger
         splitRepository.saveAll(debts);
     }
 
