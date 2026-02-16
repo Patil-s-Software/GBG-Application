@@ -51,5 +51,12 @@ public class GlobalExceptionHandler {
         ApiResponse response = new ApiResponse(ex.getMessage(), false);
         return new ResponseEntity<>(response, HttpStatus.CONFLICT);
     }
+    @ExceptionHandler(OtpValidationException.class)
+    public ResponseEntity<ApiResponse> OtpValidationExceptionHandler(
+            OtpValidationException ex) {
+
+        ApiResponse response = new ApiResponse(ex.getMessage(), false);
+        return new ResponseEntity<>(response, HttpStatus.CONFLICT);
+    }
 
 }
