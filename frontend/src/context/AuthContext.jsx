@@ -1,60 +1,63 @@
 // src/context/AuthContext.jsx
-import { createContext, useState, useEffect, useContext } from 'react';
-import api from '../services/api'; // Your Axios instance with the interceptor
+import { createContext, useState, useEffect, useContext, useCallback } from 'react';
+import api from '../services/api'; 
 
 const AuthContext = createContext(null);
 
 export const AuthProvider = ({ children }) => {
     const [user, setUser] = useState(null);
-    const [loading, setLoading] = useState(true); // Critical for "Page Refresh"
+    const [loading, setLoading] = useState(true);
 
-    // 1. The Function to Fetch User Data
-    // We call this after login AND on page load
-    const fetchCurrentUser = async () => {
+    // 1. Define Logout
+    const logout = useCallback(() => {
+        localStorage.removeItem('token');
+        localStorage.removeItem('refreshToken');
+        setUser(null);
+        // Optional: window.location.href = '/login'; 
+    }, []);
+
+    // 2. Fetch User Data (Single Source of Truth)
+    const fetchCurrentUser = useCallback(async () => {
         try {
-            // This request will auto-include the Bearer Token via your Axios interceptor
+            // This calls your specialized endpoint to get the full profile
             const response = await api.get('/api/user'); 
-            setUser(response.data); // Stores { id: 1, name: "Alice", email: "..." }
+            setUser(response.data); 
         } catch (error) {
             console.error("Failed to fetch user profile", error);
-            // If fetching fails (token expired), force logout
-            logout();
+            logout(); // If the token is bad, clear everything
         } finally {
             setLoading(false);
         }
-    };
+    }, [logout]);
 
-    // 2. Handle Page Refresh (The "Hydration" Step)
+    // 3. Handle Page Refresh (Hydration)
     useEffect(() => {
         const token = localStorage.getItem('token');
         if (token) {
-            fetchCurrentUser(); // Re-fetch user data using the stored token
+            fetchCurrentUser();
         } else {
-            setLoading(false); // No token? Just stop loading
+            setLoading(false);
         }
-    }, []);
+    }, [fetchCurrentUser]);
 
-    // 3. Login Action
+    // 4. Login Action
     const login = async (username, password) => {
-        // Step A: Get the Token
+        // Step A: Call Login API just to get tokens
         const response = await api.post('/auth/login', { username, password });
         
-        // Step B: Save Token
-        localStorage.setItem('token', response.data);
-        
-        // Step C: Immediately fetch user details so UI updates instantly
-        await fetchCurrentUser();
-    };
+        const { token, refreshToken } = response.data;
 
-    // 4. Logout Action
-    const logout = () => {
-        localStorage.removeItem('token');
-        setUser(null);
+        // Step B: Save Tokens
+        localStorage.setItem('token', token);
+        localStorage.setItem('refreshToken', refreshToken);
+
+        // Step C: Call the User API to get the actual profile data
+        // We await this so the UI doesn't "flash" logged in before data is ready
+        await fetchCurrentUser();
     };
 
     return (
         <AuthContext.Provider value={{ user, login, logout, loading }}>
-            {/* Don't render the app until we know if the user is logged in or not */}
             {!loading && children}
         </AuthContext.Provider>
     );

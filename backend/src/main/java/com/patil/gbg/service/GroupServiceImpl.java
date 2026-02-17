@@ -76,9 +76,9 @@ public class GroupServiceImpl implements GroupService{
 
     }
 
-    public GroupDto updateGroupInfo(GroupDto dto, Long groupId) {
+    public GroupDto updateGroupInfo(GroupDto dto, UUID groupId) {
 
-        Group group = groupRepo.findById(groupId).orElseThrow(() -> new ResourceNotFoundException("group", "GroupId", groupId));
+        Group group = groupRepo.findById(groupId).orElseThrow(() -> new ResourceNotFoundException("group", "GroupId", String.valueOf(groupId)));
 
         if (dto.getGroupName() != null) group.setName(dto.getGroupName());
 
@@ -91,10 +91,10 @@ public class GroupServiceImpl implements GroupService{
     }
 
     @Transactional
-    public void deleteGroup(Long groupId) {
+    public void deleteGroup(UUID groupId) {
 
         Group group =   groupRepo.findById(groupId)
-                .orElseThrow(() -> new ResourceNotFoundException("Group not exiest","Grop id", groupId));
+                .orElseThrow(() -> new ResourceNotFoundException("Group not exiest","Grop id", String.valueOf(groupId)));
 
         Long loggedInUserId = LoggedInUserProvider.getUserId();
 
@@ -102,7 +102,7 @@ public class GroupServiceImpl implements GroupService{
             throw new AccessDeniedException("You are not allowed to modify this group");
         }
 
-        groupRepo.findById(groupId).orElseThrow(() -> new ResourceNotFoundException("Group not exiest", "Grop id", groupId));
+        groupRepo.findById(groupId).orElseThrow(() -> new ResourceNotFoundException("Group not exiest", "Grop id", String.valueOf(groupId)));
         groupMemberService.deleteAllMemberInAGroup(groupId);
         groupRepo.deleteById(groupId);
     }
@@ -136,7 +136,7 @@ public class GroupServiceImpl implements GroupService{
     }
 
     @Override
-    public GroupDetailsResponse getGroupDetails(Long id) {
+    public GroupDetailsResponse getGroupDetails(UUID id) {
         GroupDetailsResponse response = new GroupDetailsResponse();
 
         Long currentUserId = LoggedInUserProvider.getUserId();
@@ -149,7 +149,7 @@ public class GroupServiceImpl implements GroupService{
 
         // 1. Fetch Basic Group Info
         Group group = groupRepo.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Group", "Id", id));
+                .orElseThrow(() -> new ResourceNotFoundException("Group", "Id", String.valueOf(id)));
 
         response.setName(group.getName());
         response.setDescription(group.getDescription());
@@ -189,7 +189,7 @@ public class GroupServiceImpl implements GroupService{
 
     // Add this helper method inside GroupServiceImpl.java
 
-    private List<BalanceResponse> calculateSimplifiedDebts(Long groupId) {
+    private List<BalanceResponse> calculateSimplifiedDebts(UUID groupId) {
         // 1. Fetch all raw debts
         List<Split> splits = splitRepository.findAllUnsettledForGroup(groupId);
 

@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 
 public interface SplitRepository extends JpaRepository<Split, Long> {
 
@@ -16,11 +17,11 @@ public interface SplitRepository extends JpaRepository<Split, Long> {
             "FROM Split s JOIN s.expense e " +
             "WHERE e.group_id = :groupId " +
             "AND s.isSettled = false")
-    BigDecimal getUserNetBalanceInGroup(@Param("userId") Long userId, @Param("groupId") Long groupId);
+    BigDecimal getUserNetBalanceInGroup(@Param("userId") Long userId, @Param("groupId") UUID groupId);
 
     // SplitRepository.java
     @Query("SELECT s FROM Split s JOIN FETCH s.expense e WHERE e.group_id = :groupId AND s.isSettled = false")
-    List<Split> findAllUnsettledForGroup(@Param("groupId") Long groupId);
+    List<Split> findAllUnsettledForGroup(@Param("groupId") UUID groupId);
 
     // 1. Calculate Total Amount I OWE to others (Global)
     @Query("SELECT COALESCE(SUM(s.amountOwed), 0) FROM Split s " +
@@ -34,6 +35,10 @@ public interface SplitRepository extends JpaRepository<Split, Long> {
             "WHERE e.payer_id = :userId AND s.isSettled = false " +
             "AND s.userId != :userId") // Exclude self-splits
     BigDecimal getTotalOwedToMe(@Param("userId") Long userId);
+
+    // SplitRepository.java
+    @Query("SELECT s FROM Split s WHERE s.userId = :userId OR s.expense.payer_id = :userId AND s.isSettled = false")
+    List<Split> findAllSplitsInvolvingUser(@Param("userId") Long userId);
 
 //    // 3. Existing Group Balance Query (Keep this)
 //    @Query("SELECT " +
