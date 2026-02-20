@@ -24,4 +24,9 @@ public class RegisterDto {
     @Size(min = 4, max = 50, message = "Full name must be at least 4 characters")
     @Pattern(regexp = "^[a-zA-Z ]*$", message = "Only alphabets are allowed")
     private String full_name;
+
+    @NotBlank(message = "Please Enter Otp")
+    @Pattern(regexp = "^\\d{6}$", message = "Enter only 6 digit valid otp")
+    private String otp;
+
 }
