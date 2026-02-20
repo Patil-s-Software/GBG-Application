@@ -7,7 +7,7 @@ const SettlementList = ({ debts, onRefresh }) => {
     const [showModal, setShowModal] = useState(false);
 
     if (!debts || debts.length === 0) return (
-        <div className="text-center text-muted py-4 mb-4 bg-light rounded border border-dashed">
+        <div className="text-center text-muted py-4 mb-4 bg-body rounded border border-dashed">
             <small>You are all settled up! 🎉</small>
         </div>
     );
@@ -24,7 +24,7 @@ const SettlementList = ({ debts, onRefresh }) => {
     return (
         <>
             <div className="card border-0 shadow-sm mb-4">
-                <div className="card-header bg-white fw-bold border-0 pt-3">
+                <div className="card-header bg-secondary-body fw-bold border-0 pt-3">
                     <i className="bi bi-wallet2 me-2 text-primary"></i> My Debts & Credits
                 </div>
                 <div className="list-group list-group-flush">

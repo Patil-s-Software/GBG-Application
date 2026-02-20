@@ -34,7 +34,9 @@ const PendingApprovals = ({ onRefresh }) => {
             if (action === 'approve' && onRefresh) onRefresh(true);
 
         } catch (err) {
-            alert("Action failed. Please try again.");
+            const apiMessage =
+                err?.response?.data?.message || "Failed to send request. Please try again.";
+            alert(apiMessage);
         }
     };
 
@@ -49,9 +51,9 @@ const PendingApprovals = ({ onRefresh }) => {
                 
                 <div className="d-flex flex-column gap-3">
                     {requests.map((req) => (
-                        <div key={req.id} className="bg-white p-3 rounded shadow-sm d-flex justify-content-between align-items-center">
+                        <div key={req.id} className="bg-body p-3 rounded shadow-sm d-flex justify-content-between align-items-center">
                             <div>
-                                <div className="fw-bold text-dark">
+                                <div className="fw-bold text-body">
                                     {req.payer.fullName} <span className="fw-normal">claims they paid</span> <span className="text-success fw-bold">₹{req.amount}</span>
                                 </div>
                                 <div className="small text-muted">

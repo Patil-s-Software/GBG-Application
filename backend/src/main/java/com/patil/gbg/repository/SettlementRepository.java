@@ -15,4 +15,7 @@ public interface SettlementRepository extends JpaRepository<Settlement, UUID> {
 
     // Fetch sent requests for Payer
     List<Settlement> findByPayerId(Long payerId);
+
+    // Check for existing pending requests to prevent duplicates
+    boolean existsByPayerIdAndPayeeIdAndStatus(Long payerId, Long payeeId, PaymentStatus status);
 }
