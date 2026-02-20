@@ -38,6 +38,9 @@ public class AuthController {
     private UserService userService;
 
     @Autowired
+    private RefreshTokenService refreshTokenService;
+
+    @Autowired
     private OtpService otpService;
 
    @PostMapping("/register")
