@@ -4,10 +4,12 @@ import com.patil.gbg.dto.*;
 import com.patil.gbg.entities.RefreshToken;
 import com.patil.gbg.entities.User;
 import com.patil.gbg.exceptions.DuplicateResourceException;
+import com.patil.gbg.exceptions.OtpValidationException;
 import com.patil.gbg.exceptions.ResourceNotFoundException;
 import com.patil.gbg.repository.UserRepository;
 import com.patil.gbg.security.CustomUserDetails;
 import com.patil.gbg.security.JwtUtil;
+import com.patil.gbg.service.OtpService;
 import com.patil.gbg.service.RefreshTokenService;
 import com.patil.gbg.service.UserService;
 import jakarta.validation.Valid;
@@ -36,14 +38,17 @@ public class AuthController {
     private UserService userService;
 
     @Autowired
-    private RefreshTokenService refreshTokenService;
+    private OtpService otpService;
 
-    @PostMapping("/register")
+   @PostMapping("/register")
     public ResponseEntity<UserDto> createUser(@Valid @RequestBody RegisterDto registerDto){
-        if(userRepository.existsByUsername(registerDto.getEmail())) {
-            throw new DuplicateResourceException("Email", registerDto.getEmail());
+
+        if (!otpService.verifyRegistrationOtp(registerDto.getEmail(),registerDto.getOtp())) {
+            throw new OtpValidationException("Invalid Otp", registerDto.getOtp());
         }
-        UserDto createdUserDto = this.userService.createUser(registerDto);
+
+        UserDto createdUserDto=this.userService.createUser(registerDto);
+
         return new ResponseEntity<>(createdUserDto, HttpStatus.CREATED);
     }
 

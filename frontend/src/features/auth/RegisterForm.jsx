@@ -4,6 +4,7 @@ import { register } from '../../services/authService';
 import gsap from 'gsap';
 import styles from '../../common/style/RegisterForm.module.css';
 import { ReactComponent as LogoSvg } from "../../assets/logo.svg";
+import api from '../../services/api';
 
 const RegisterForm = () => {
     const navigate = useNavigate();
@@ -18,8 +19,15 @@ const RegisterForm = () => {
     
     const [error, setError] = useState('');
     const [loading, setLoading] = useState(false);
+    
+    // OTP States
+    const [showOtpField, setShowOtpField] = useState(false);
+    const [otp, setOtp] = useState(''); // Changed from array to string
+    const [otpSending, setOtpSending] = useState(false);
+    const [otpSent, setOtpSent] = useState(false);
+    const [resendTimer, setResendTimer] = useState(0);
 
-    // Animation refs
+    // Animation refs (existing refs)
     const containerRef = useRef(null);
     const formCardRef = useRef(null);
     const logoContainerRef = useRef(null);
@@ -33,12 +41,15 @@ const RegisterForm = () => {
     const linksRef = useRef(null);
     const featuresRef = useRef(null);
     const errorRef = useRef(null);
-
-    // Background animation refs
     const circle1Ref = useRef(null);
     const circle2Ref = useRef(null);
     const circle3Ref = useRef(null);
+    
+    // OTP refs
+    const otpFieldRef = useRef(null);
+    const otpInputRef = useRef(null); // Changed to single ref
 
+    // Existing animations
     useEffect(() => {
         // Set initial states
         gsap.set([containerRef.current], { opacity: 0 });
@@ -124,7 +135,6 @@ const RegisterForm = () => {
                 { opacity: 1, y: 0, scale: 1, duration: 0.3, ease: 'back.out(1.7)' }
             );
 
-            // Shake effect
             gsap.to(formCardRef.current, {
                 x: [-5, 5, -5, 5, 0],
                 duration: 0.4,
@@ -132,6 +142,37 @@ const RegisterForm = () => {
             });
         }
     }, [error]);
+
+    // OTP Field Animation
+    useEffect(() => {
+        if (showOtpField && otpFieldRef.current) {
+            gsap.fromTo(otpFieldRef.current,
+                { height: 0, opacity: 0, y: -20 },
+                { 
+                    height: 'auto', 
+                    opacity: 1, 
+                    y: 0, 
+                    duration: 0.5, 
+                    ease: 'power2.out',
+                    onComplete: () => {
+                        if (otpInputRef.current) {
+                            otpInputRef.current.focus();
+                        }
+                    }
+                }
+            );
+        }
+    }, [showOtpField]);
+
+    // Resend Timer
+    useEffect(() => {
+        if (resendTimer > 0) {
+            const timer = setTimeout(() => {
+                setResendTimer(resendTimer - 1);
+            }, 1000);
+            return () => clearTimeout(timer);
+        }
+    }, [resendTimer]);
 
     // Handle input changes
     const handleChange = (e) => {
@@ -141,10 +182,68 @@ const RegisterForm = () => {
         });
     };
 
-    // Handle Form Submission
+    // Handle OTP change
+    const handleOtpChange = (e) => {
+        const value = e.target.value;
+        // Only allow numbers and maximum 6 digits
+        if (value.length <= 6 && /^\d*$/.test(value)) {
+            setOtp(value);
+        }
+    };
+
+    // Send OTP
+    const sendOTP = async () => {
+        if (!formData.email) {
+            setError('Please enter your email first');
+            return;
+        }
+
+        setError('');
+        setOtpSending(true);
+
+        try {
+            // Call your OTP send API
+            const response = await api.post('/auth/send-mail', { 
+                email: formData.email 
+            });
+
+            if (response.status === 200) {
+                setShowOtpField(true);
+                setOtpSent(true);
+                setResendTimer(60); // 60 seconds timer
+                setOtp(''); // Reset as string
+                
+                // Success animation
+                gsap.to(emailFieldRef.current, {
+                    scale: 1.02,
+                    duration: 0.2,
+                    yoyo: true,
+                    repeat: 1,
+                    ease: 'power2.inOut'
+                });
+            }
+        } catch (err) {
+            const msg = err.response?.data?.message || 'Failed to send OTP. Please try again.';
+            setError(msg);
+        } finally {
+            setOtpSending(false);
+        }
+    };
+
+    // Handle Form Submission with OTP verification
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError('');
+
+        // Check if OTP was sent
+        if (!otpSent || !showOtpField) {
+            return setError("Please verify your email first");
+        }
+
+        // Check if OTP is complete
+        if (otp.length !== 6) {
+            return setError("Please enter the complete 6-digit OTP");
+        }
 
         // Basic Validation
         if (formData.password !== formData.confirmPassword) {
@@ -157,7 +256,6 @@ const RegisterForm = () => {
         try {
             setLoading(true);
 
-            // Button press animation
             gsap.to(buttonRef.current, {
                 scale: 0.98,
                 duration: 0.1,
@@ -165,14 +263,14 @@ const RegisterForm = () => {
                 repeat: 1
             });
 
-            // Call the API
+            // Call the API with OTP included
             await register({
                 full_name: formData.fullName,
                 email: formData.email,
-                password: formData.password
+                password: formData.password,
+                otp: otp // Include OTP in registration
             });
 
-            // Success animation - fade out
             gsap.to(formCardRef.current, {
                 scale: 0.95,
                 opacity: 0,
@@ -183,7 +281,6 @@ const RegisterForm = () => {
             });
             
         } catch (err) {
-            // Handle duplicate email or server errors
             const msg = err.response?.data?.message || "Registration failed. Try again.";
             setError(msg);
             setLoading(false);
@@ -275,9 +372,80 @@ const RegisterForm = () => {
                                 onFocus={() => handleInputFocus(emailFieldRef)}
                                 onBlur={() => handleInputBlur(emailFieldRef)}
                                 required
+                                disabled={otpSent}
                             />
+                            {otpSent && (
+                                <svg className={styles.verifiedIcon} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                    <path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z"/>
+                                </svg>
+                            )}
                         </div>
+                        
+                        {/* Email Verification Link */}
+                        {!otpSent && (
+                            <button
+                                type="button"
+                                className={styles.verifyLink}
+                                onClick={sendOTP}
+                                disabled={otpSending}
+                            >
+                                {otpSending ? (
+                                    <>
+                                        <div className={styles.miniSpinner}></div>
+                                        Sending OTP...
+                                    </>
+                                ) : (
+                                    <>
+                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                            <path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z"/>
+                                        </svg>
+                                        Send OTP to verify email
+                                    </>
+                                )}
+                            </button>
+                        )}
                     </div>
+
+                    {/* OTP Field - Single Input */}
+                    {showOtpField && (
+                        <div className={styles.formField} ref={otpFieldRef}>
+                            <label htmlFor="otp">Enter OTP</label>
+                            <p className={styles.otpHelper}>Enter the 6-digit code sent to {formData.email}</p>
+                            <div className={styles.inputContainer}>
+                                <svg className={styles.inputIcon} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                    <path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5z"/>
+                                    <circle cx="12" cy="12" r="1"/>
+                                </svg>
+                                <input
+                                    ref={otpInputRef}
+                                    id="otp"
+                                    name="otp"
+                                    type="text"
+                                    placeholder="Enter 6-digit OTP"
+                                    value={otp}
+                                    onChange={handleOtpChange}
+                                    onFocus={() => handleInputFocus(otpFieldRef)}
+                                    onBlur={() => handleInputBlur(otpFieldRef)}
+                                    disabled={loading}
+                                    autoComplete="one-time-code"
+                                />
+                            </div>
+                            <div className={styles.resendContainer}>
+                                {resendTimer > 0 ? (
+                                    <p>Resend code in {resendTimer}s</p>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        className={styles.resendButton}
+                                        onClick={sendOTP}
+                                        disabled={otpSending}
+                                    >
+                                        {otpSending ? 'Sending...' : 'Resend Code'}
+                                    </button>
+                                )}
+                            </div>
+                        </div>
+                    )}
 
                     {/* Password Field */}
                     <div className={styles.formField} ref={passwordFieldRef}>
