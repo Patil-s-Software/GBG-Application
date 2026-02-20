@@ -26,6 +26,11 @@ const ProfileSettings = ({ user }) => {
             return;
         }
 
+        if(number.maxLength !== 10 ){
+            setStatus({ type: 'danger', message: 'Mobile Number should be 10 digits.' });
+            return;
+        }
+
         try {
             // 1. Construct Payload
             const payload = {
@@ -104,16 +109,28 @@ const ProfileSettings = ({ user }) => {
                         />
                     </div>
                     
-                    <div className="mb-3">
-                        <label className="form-label small fw-bold text-body-secondary">Mobile Number</label>
-                        <input 
-                            type="tel"  // Better than 'number' for phones (avoids scroll wheel issues)
-                            className="form-control" 
-                            value={number} 
-                            onChange={(e) => setNumber(e.target.value)}
-                            placeholder="Enter mobile number"
+                  <div className="mb-3">
+                     <label className="form-label small fw-bold text-body-secondary">
+                          Mobile Number
+                    </label>
+
+                        <input
+                            type="text"
+                            className="form-control"
+                            value={number}
+                            maxLength={10}
+                            placeholder="Enter 10 digit mobile number"
+                            onChange={(e) => {
+                                const value = e.target.value;
+
+                                // Allow only digits
+                                if (/^\d*$/.test(value)) {
+                                    setNumber(value);
+                                }
+                            }}
                         />
                     </div>
+
 
                     <div className="mb-3">
                         <label className="form-label small fw-bold text-body-secondary">Email Address</label>
