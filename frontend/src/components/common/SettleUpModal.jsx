@@ -29,7 +29,11 @@ const SettleUpModal = ({ show, onHide, friend, onSuccess }) => {
 
         } catch (err) {
             console.error(err);
-            setError("Failed to send request. Please try again.");
+            // Extract backend error message safely
+            const apiMessage =
+                err?.response?.data?.message || "Failed to send request. Please try again.";
+
+            setError(apiMessage);
         } finally {
             setLoading(false);
         }
@@ -44,9 +48,9 @@ const SettleUpModal = ({ show, onHide, friend, onSuccess }) => {
                 
                 {/* Avatar & Amount */}
                 <div className="mb-4">
-                    <div className="display-4 fw-bold text-dark mb-1">₹{friend.amount}</div>
+                    <div className="display-4 fw-bold text-body mb-1">₹{friend.amount}</div>
                     <p className="text-muted">
-                        Paying <span className="fw-bold text-dark">{friend.name}</span>
+                        Paying <span className="fw-bold text-body">{friend.name}</span>
                     </p>
                 </div>
 
@@ -65,7 +69,7 @@ const SettleUpModal = ({ show, onHide, friend, onSuccess }) => {
                         placeholder="e.g. Paid at Starbucks via GPay" 
                         value={note}
                         onChange={(e) => setNote(e.target.value)}
-                        className="bg-light border-0"
+                        className="bg-body border-0"
                     />
                 </Form.Group>
 

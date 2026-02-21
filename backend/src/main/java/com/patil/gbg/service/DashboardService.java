@@ -5,7 +5,6 @@ import com.patil.gbg.entities.Expense;
 import com.patil.gbg.entities.Group;
 import com.patil.gbg.entities.Split;
 import com.patil.gbg.entities.User;
-import com.patil.gbg.exceptions.ResourceNotFoundException;
 import com.patil.gbg.repository.*;
 import com.patil.gbg.util.LoggedInUserProvider;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,7 +25,7 @@ public class DashboardService {
     @Autowired private GroupRepository groupRepository;
     @Autowired private GroupMemberRepository groupMemberRepository;
     @Autowired private ExpenseRepository expenseRepository;
-    @Autowired private UserRepository userRepository; // Added to fetch names
+    @Autowired private UserRepository userRepository;
 
     public DashboardResponse getDashboardSummary() {
         Long currentUserId = LoggedInUserProvider.getUserId();
@@ -38,19 +37,17 @@ public class DashboardService {
         BigDecimal totalOwe = splitRepository.getTotalIOwe(currentUserId);
         BigDecimal totalOwedToMe = splitRepository.getTotalOwedToMe(currentUserId);
 
-        // Handle nulls safely
         totalOwe = totalOwe != null ? totalOwe : BigDecimal.ZERO;
         totalOwedToMe = totalOwedToMe != null ? totalOwedToMe : BigDecimal.ZERO;
-        BigDecimal netBalance = totalOwedToMe.subtract(totalOwe);
 
         DashboardResponse.BalanceStats balanceStats = new DashboardResponse.BalanceStats();
         balanceStats.setTotalOwe(totalOwe);
         balanceStats.setTotalOwed(totalOwedToMe);
-        balanceStats.setNet(netBalance);
+        balanceStats.setNet(totalOwedToMe.subtract(totalOwe));
         response.setBalance(balanceStats);
 
         // -----------------------------
-        // 2. GROUPS SUMMARY (Existing)
+        // 2. GROUPS SUMMARY
         // -----------------------------
         List<Group> myGroups = groupRepository.findGroupsByUserId(currentUserId);
 
@@ -60,13 +57,10 @@ public class DashboardService {
             summary.setName(group.getName());
             summary.setDescription(group.getDescription());
             summary.setCategory(group.getGroupCategory());
-
-            Integer memberCount = groupMemberRepository.countMembersByGroupId(group.getId());
-            summary.setMemberCount(memberCount);
+            summary.setMemberCount(groupMemberRepository.countMembersByGroupId(group.getId()));
 
             BigDecimal groupBalance = splitRepository.getUserNetBalanceInGroup(currentUserId, group.getId());
             summary.setUserBalance(groupBalance != null ? groupBalance : BigDecimal.ZERO);
-
             return summary;
         }).collect(Collectors.toList());
 
@@ -90,68 +84,57 @@ public class DashboardService {
         response.setRecentActivity(activities);
 
         // -----------------------------
-        // 4. DEBTS LIST (Global Aggregation)
+        // 4. DEBTS LIST (Corrected Aggregation)
         // -----------------------------
-        // -----------------------------
-        // 4. DEBTS LIST (Global Aggregation)
-        // -----------------------------
+        // Now this returns ONLY active (unsettled) splits
         List<Split> allSplits = splitRepository.findAllSplitsInvolvingUser(currentUserId);
 
-        // Map<FriendId, Balance>
-        // Positive (+) = They owe ME
-        // Negative (-) = I owe THEM
         Map<Long, BigDecimal> friendBalances = new HashMap<>();
 
         for (Split split : allSplits) {
-            // ✅ FIX: Access ID safely through the relationship
+            // Note: Ensure your Expense entity has getPayer_id() or change to getPayer().getId()
             Long payerId = split.getExpense().getPayer_id();
             Long borrowerId = split.getUserId();
             BigDecimal amount = split.getAmountOwed();
 
-            // Logic: Who owes whom?
             if (payerId.equals(currentUserId)) {
-                // I PAID -> Borrower owes me (+)
-                if (!borrowerId.equals(currentUserId)) { // Don't count self-payment
+                // I PAID -> They owe me (+)
+                if (!borrowerId.equals(currentUserId)) {
                     friendBalances.merge(borrowerId, amount, BigDecimal::add);
                 }
             } else if (borrowerId.equals(currentUserId)) {
-                // SOMEONE ELSE PAID -> I owe them (-)
+                // THEY PAID -> I owe them (-)
                 friendBalances.merge(payerId, amount.negate(), BigDecimal::add);
             }
         }
 
-        // --- OPTIMIZATION: Fetch all User Names in ONE Query ---
+        // Fetch user details for the debts
         List<User> friends = userRepository.findAllById(friendBalances.keySet());
-        Map<Long, User> friendMap = friends.stream()
-                .collect(Collectors.toMap(User::getId, user -> user));
+        Map<Long, User> friendMap = friends.stream().collect(Collectors.toMap(User::getId, u -> u));
 
-        // --- BUILD FINAL LIST ---
         List<DashboardResponse.DebtDetail> debts = new ArrayList<>();
 
         for (Map.Entry<Long, BigDecimal> entry : friendBalances.entrySet()) {
             BigDecimal balance = entry.getValue();
 
-            // Only show if debt is not settled (approx non-zero)
+            // Only show if debt is NOT zero
             if (balance.compareTo(BigDecimal.ZERO) != 0) {
                 Long friendId = entry.getKey();
-                User friend = friendMap.get(friendId); // Get from cached map
+                User friend = friendMap.get(friendId);
 
-                // Safety check if user not found
                 if (friend == null) continue;
 
                 DashboardResponse.DebtDetail debt = new DashboardResponse.DebtDetail();
                 debt.setUserId(friendId);
                 debt.setName(friend.getFull_name());
                 debt.setAvatar(friend.getAvatar_url());
-                debt.setAmount(balance.abs()); // Show positive number
+                debt.setAmount(balance.abs());
 
-                // Determine Type: OWE vs OWED
                 if (balance.compareTo(BigDecimal.ZERO) > 0) {
-                    debt.setType("OWED"); // Green: They owe me
+                    debt.setType("OWED"); // Green
                 } else {
-                    debt.setType("OWE");  // Red: I owe them
+                    debt.setType("OWE");  // Red
                 }
-
                 debts.add(debt);
             }
         }

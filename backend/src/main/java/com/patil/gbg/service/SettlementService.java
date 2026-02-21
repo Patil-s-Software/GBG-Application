@@ -28,7 +28,7 @@ public class SettlementService {
     @Autowired private UserRepository userRepository;
 
     // ----------------------------------------------------------------
-    // 1. INITIATE: Calculates Exact Total Debt
+    // 1. INITIATE: Calculate NET Debt (My Debts - Their Debts)
     // ----------------------------------------------------------------
     @Transactional
     public Settlement initiateSettlement(InitiateSettlementDto dto) {
@@ -39,32 +39,40 @@ public class SettlementService {
         User payee = userRepository.findById(dto.getPayeeId())
                 .orElseThrow(() -> new RuntimeException("Payee not found"));
 
-        // ENFORCE FULL SETTLEMENT: Calculate total active debt
-        List<Split> debts = splitRepository.findActiveSplitsBetweenUsers(payerId, payee.getId());
+        // Duplicate Check
+        boolean alreadyPending = settlementRepository.existsByPayerIdAndPayeeIdAndStatus(
+                payerId, payee.getId(), PaymentStatus.PENDING);
 
-        if (debts.isEmpty()) {
-            throw new RuntimeException("You don't owe anything to " + payee.getFull_name());
+        if (alreadyPending) {
+            throw new RuntimeException("You already have a pending settlement request with " + payee.getFull_name());
         }
 
-        // Sum up all split amounts
-        BigDecimal totalDebt = debts.stream()
-                .map(Split::getAmountOwed)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        // Fetch Both Directions
+        List<Split> iOweThemList = splitRepository.findActiveSplitsBetweenUsers(payerId, payee.getId());
+        List<Split> theyOweMeList = splitRepository.findActiveSplitsBetweenUsers(payee.getId(), payerId);
+
+        BigDecimal iOweThem = sumSplits(iOweThemList);
+        BigDecimal theyOweMe = sumSplits(theyOweMeList);
+
+        // NET CALCULATION: (10 - 5 = 5)
+        BigDecimal netDebt = iOweThem.subtract(theyOweMe);
+
+        if (netDebt.compareTo(BigDecimal.ZERO) <= 0) {
+            throw new RuntimeException("You do not owe a net balance to " + payee.getFull_name() + ". They should pay you!");
+        }
 
         Settlement tx = new Settlement();
         tx.setPayer(payer);
         tx.setPayee(payee);
-        tx.setAmount(totalDebt); // System calculated, not User input
+        tx.setAmount(netDebt); // System sets it to 5, not 10!
         tx.setMode(PaymentMode.CASH);
         tx.setReferenceId(dto.getNote());
-
-        // Status is automatically set to PENDING by @PrePersist in Entity
 
         return settlementRepository.save(tx);
     }
 
     // ----------------------------------------------------------------
-    // 2. APPROVE: Security Check + Ledger Update
+    // 2. APPROVE: Ledger Safeguard + Mutual Debt Cancellation
     // ----------------------------------------------------------------
     @Transactional
     public void approveSettlement(UUID transactionId) {
@@ -73,71 +81,84 @@ public class SettlementService {
         Settlement tx = settlementRepository.findById(transactionId)
                 .orElseThrow(() -> new RuntimeException("Transaction not found"));
 
-        // Security Checks
-        if (!tx.getPayee().getId().equals(currentUserId)) {
-            throw new RuntimeException("Unauthorized: You are not the receiver.");
-        }
-        if (tx.getStatus() != PaymentStatus.PENDING) {
-            throw new RuntimeException("Transaction is already " + tx.getStatus());
-        }
-
-        // 1. Mark Transaction as APPROVED
-        tx.setStatus(PaymentStatus.APPROVED);
-        settlementRepository.save(tx);
-
-        // 2. SECURE SETTLEMENT LOGIC
-        // Only settle debts up to the transaction amount!
-        settleDebtsInLedger(tx.getPayer().getId(), currentUserId, tx.getAmount());
-    }
-
-    // --- The Core Logic ---
-    private void settleDebtsInLedger(Long payerId, Long payeeId, BigDecimal amountAvailable) {
-        // Fetch active splits sorted by ID (Oldest first)
-        List<Split> debts = splitRepository.findActiveSplitsBetweenUsers(payerId, payeeId);
-
-        BigDecimal remainingMoney = amountAvailable;
-
-        for (Split split : debts) {
-            // If we have used up all the settlement money, STOP.
-            // This protects the "new splits created in between" scenario.
-            if (remainingMoney.compareTo(BigDecimal.ZERO) <= 0) {
-                break;
-            }
-
-            BigDecimal splitAmount = split.getAmountOwed();
-
-            if (remainingMoney.compareTo(splitAmount) >= 0) {
-                // Case A: Full Settlement of this split
-                // We have enough money to cover this entire debt.
-                split.setIsSettled(true);
-                remainingMoney = remainingMoney.subtract(splitAmount);
-            } else {
-                // Case B: Partial Settlement (Rare, but possible if manual amounts allowed)
-                // We have some money left (e.g. 50), but the debt is larger (e.g. 100).
-                // We reduce the debt amount.
-                split.setAmountOwed(splitAmount.subtract(remainingMoney));
-                remainingMoney = BigDecimal.ZERO;
-                // We do NOT mark it as settled, because they still owe the difference.
-            }
-        }
-
-        // Save changes to the ledger
-        splitRepository.saveAll(debts);
-    }
-
-    // ----------------------------------------------------------------
-    // 3. REJECT
-    // ----------------------------------------------------------------
-    @Transactional
-    public void rejectSettlement(UUID transactionId) {
-        Long currentUserId = LoggedInUserProvider.getUserId();
-
-        Settlement tx = settlementRepository.findById(transactionId)
-                .orElseThrow(() -> new RuntimeException("Transaction not found"));
-
         if (!tx.getPayee().getId().equals(currentUserId)) {
             throw new RuntimeException("Unauthorized");
         }
+        if (tx.getStatus() != PaymentStatus.PENDING) {
+            throw new RuntimeException("Already processed");
+        }
+
+        // Fetch current snapshot of both directions
+        List<Split> payerOwesPayeeList = splitRepository.findActiveSplitsBetweenUsers(tx.getPayer().getId(), currentUserId);
+        List<Split> payeeOwesPayerList = splitRepository.findActiveSplitsBetweenUsers(currentUserId, tx.getPayer().getId());
+
+        BigDecimal payerOwesPayee = sumSplits(payerOwesPayeeList);
+        BigDecimal payeeOwesPayer = sumSplits(payeeOwesPayerList);
+
+        // Safeguard: Ensure Net Debt hasn't dropped below the payment amount
+        BigDecimal currentNetDebt = payerOwesPayee.subtract(payeeOwesPayer);
+        if (currentNetDebt.compareTo(tx.getAmount()) < 0) {
+            throw new RuntimeException("Cannot approve! The debt amount has decreased since this payment was initiated. Please 'Reject' this request.");
+        }
+
+        tx.setStatus(PaymentStatus.APPROVED);
+        settlementRepository.saveAndFlush(tx);
+
+        // Apply Mutual Settlement
+        settleDebtsInLedger(payerOwesPayeeList, payeeOwesPayerList, tx.getAmount());
+    }
+
+    // --- The Mutual Settlement Logic ---
+    private void settleDebtsInLedger(List<Split> payerOwesPayeeList, List<Split> payeeOwesPayerList, BigDecimal cashAmount) {
+
+        // Step 1: Payer forgives what Payee owed them (A owes B is wiped clean)
+        BigDecimal forgivenDebtAmount = sumSplits(payeeOwesPayerList);
+        for (Split s : payeeOwesPayerList) {
+            s.setIsSettled(true);
+            s.setAmountOwed(BigDecimal.ZERO);
+        }
+        splitRepository.saveAll(payeeOwesPayerList);
+
+        // Step 2: Total Clearing Power = Cash Paid (5) + Debt Forgiven (5) = 10
+        BigDecimal totalClearingPower = cashAmount.add(forgivenDebtAmount);
+
+        // Step 3: Clear the Payer's debts using the 10 Clearing Power
+        for (Split split : payerOwesPayeeList) {
+            if (totalClearingPower.compareTo(BigDecimal.ZERO) <= 0) break;
+
+            BigDecimal splitAmount = split.getAmountOwed();
+
+            if (totalClearingPower.compareTo(splitAmount) >= 0) {
+                // Fully Settle this split
+                split.setIsSettled(true);
+                split.setAmountOwed(BigDecimal.ZERO);
+                totalClearingPower = totalClearingPower.subtract(splitAmount);
+            } else {
+                // Partially Settle
+                split.setAmountOwed(splitAmount.subtract(totalClearingPower));
+                totalClearingPower = BigDecimal.ZERO;
+            }
+        }
+        splitRepository.saveAll(payerOwesPayeeList);
+    }
+
+    // ----------------------------------------------------------------
+    // Helper & Reject/Pending logic
+    // ----------------------------------------------------------------
+
+    private BigDecimal sumSplits(List<Split> splits) {
+        return splits.stream()
+                .map(Split::getAmountOwed)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    @Transactional
+    public void rejectSettlement(UUID transactionId) {
+        Long currentUserId = LoggedInUserProvider.getUserId();
+        Settlement tx = settlementRepository.findById(transactionId)
+                .orElseThrow(() -> new RuntimeException("Transaction not found"));
+        if (!tx.getPayee().getId().equals(currentUserId)) throw new RuntimeException("Unauthorized");
+        if (tx.getStatus() != PaymentStatus.PENDING) throw new RuntimeException("Transaction already processed");
 
         tx.setStatus(PaymentStatus.REJECTED);
         settlementRepository.save(tx);
