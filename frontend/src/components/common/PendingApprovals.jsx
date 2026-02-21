@@ -1,18 +1,19 @@
 import React, { useEffect, useState } from 'react';
-// Make sure this path matches your api service
-import api from '../../services/api'; 
+import api from '../../services/api';
 
 const PendingApprovals = ({ onRefresh }) => {
     const [requests, setRequests] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [error, setError] = useState(null);
 
     const fetchPending = async () => {
         try {
-            // Adjust endpoint if your axios instance setup is different
+            setError(null);
             const res = await api.get('/api/settle/pending');
             setRequests(res.data);
         } catch (err) {
             console.error("Failed to fetch pending approvals", err);
+            setError("Unable to load pending approvals. Please refresh.");
         } finally {
             setLoading(false);
         }
@@ -24,19 +25,23 @@ const PendingApprovals = ({ onRefresh }) => {
 
     const handleAction = async (id, action) => {
         try {
-            // action = 'approve' or 'reject'
+            setError(null);
+
             await api.post(`/api/settle/${action}/${id}`);
-            
-            // 1. Remove from UI immediately
+
+            // Remove immediately
             setRequests(prev => prev.filter(req => req.id !== id));
-            
-            // 2. Refresh the main Dashboard (to update balance stats)
+
+            // Refresh dashboard
             if (action === 'approve' && onRefresh) onRefresh(true);
 
         } catch (err) {
             const apiMessage =
-                err?.response?.data?.message || "Failed to send request. Please try again.";
-            alert(apiMessage);
+                err?.response?.data?.message || "Failed to process request. Please try again.";
+            setError(apiMessage);
+
+            // Optional: auto-hide after 4 sec
+            setTimeout(() => setError(null), 4000);
         }
     };
 
@@ -45,29 +50,48 @@ const PendingApprovals = ({ onRefresh }) => {
     return (
         <div className="card border-0 shadow-sm mb-4 bg-warning-subtle animate-fade-in">
             <div className="card-body">
+
+                {/* ✅ ERROR MESSAGE */}
+                {error && (
+                    <div className="alert alert-danger py-2 mb-3 d-flex justify-content-between align-items-center">
+                        <span>{error}</span>
+                        <button
+                            className="btn-close"
+                            onClick={() => setError(null)}
+                        ></button>
+                    </div>
+                )}
+
                 <h6 className="fw-bold mb-3 text-warning-emphasis">
                     <i className="bi bi-hourglass-split me-2"></i> Pending Approvals
                 </h6>
-                
+
                 <div className="d-flex flex-column gap-3">
                     {requests.map((req) => (
-                        <div key={req.id} className="bg-body p-3 rounded shadow-sm d-flex justify-content-between align-items-center">
+                        <div
+                            key={req.id}
+                            className="bg-body p-3 rounded shadow-sm d-flex justify-content-between align-items-center"
+                        >
                             <div>
                                 <div className="fw-bold text-body">
-                                    {req.payer.fullName} <span className="fw-normal">claims they paid</span> <span className="text-success fw-bold">₹{req.amount}</span>
+                                    {req.payer.fullName}{" "}
+                                    <span className="fw-normal">claims they paid</span>{" "}
+                                    <span className="text-success fw-bold">₹{req.amount}</span>
                                 </div>
                                 <div className="small text-muted">
-                                    {req.referenceId || "No note provided"} • {new Date(req.createdAt).toLocaleDateString()}
+                                    {req.referenceId || "No note provided"} •{" "}
+                                    {new Date(req.createdAt).toLocaleDateString()}
                                 </div>
                             </div>
+
                             <div className="d-flex gap-2">
-                                <button 
+                                <button
                                     className="btn btn-outline-danger btn-sm"
                                     onClick={() => handleAction(req.id, 'reject')}
                                 >
                                     Reject
                                 </button>
-                                <button 
+                                <button
                                     className="btn btn-success btn-sm"
                                     onClick={() => handleAction(req.id, 'approve')}
                                 >

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { Alert } from 'react-bootstrap';
 
 // Services
 import { getGroupDetails, addMembersToGroup } from '../../services/groupService';
@@ -26,14 +27,18 @@ const GroupDetails = () => {
     const [isMembersModalOpen, setIsMembersModalOpen] = useState(false);
     const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
 
+    // ⭐ NEW STATES
+    const [error, setError] = useState(null);
+    const [success, setSuccess] = useState(null);
+
     // Fetch Group
     useEffect(() => {
         const fetchGroup = async () => {
             try {
                 const data = await getGroupDetails(id);
                 setGroup(data);
-            } catch (error) {
-                console.error("Failed to load group");
+            } catch (err) {
+                setError("Failed to load group details");
             } finally {
                 setLoading(false);
             }
@@ -41,29 +46,48 @@ const GroupDetails = () => {
         fetchGroup();
     }, [id]);
 
+    // ⭐ Safe extractor
+    const extractApiError = (err, fallback) =>
+        err?.response?.data?.message ||
+        err?.response?.data?.error ||
+        (typeof err?.response?.data === 'string' ? err.response.data : null) ||
+        fallback;
+
     // Add Expense
     const handleAddExpense = async (expenseData) => {
+        setError(null);
+        setSuccess(null);
+
         try {
             await createExpense(expenseData);
 
             const updatedGroup = await getGroupDetails(id);
-
             setGroup(updatedGroup);
+
+            setSuccess("Expense added successfully");
             setIsExpenseModalOpen(false);
-        } catch (error) {
-            console.error(error);
-            alert("Failed to save expense");
+
+        } catch (err) {
+            console.error(err);
+            setError(extractApiError(err, "Failed to save expense"));
         }
     };
 
     // Add Member
     const handleAddMember = async (email) => {
+        setError(null);
+        setSuccess(null);
+
         try {
             await addMembersToGroup(id, [email]);
             const updatedGroupData = await getGroupDetails(id);
             setGroup(updatedGroupData);
-        } catch (error) {
-            throw error;
+
+            setSuccess("Member added successfully");
+
+        } catch (err) {
+            setError(extractApiError(err, "Failed to add member"));
+            throw err;
         }
     };
 
@@ -84,6 +108,27 @@ const GroupDetails = () => {
     return (
         <div className="container-fluid py-4">
 
+            {/* ⭐ GLOBAL SUCCESS / ERROR ALERT */}
+            {success && (
+                <Alert
+                    variant="success"
+                    dismissible
+                    onClose={() => setSuccess(null)}
+                >
+                    {success}
+                </Alert>
+            )}
+
+            {error && (
+                <Alert
+                    variant="danger"
+                    dismissible
+                    onClose={() => setError(null)}
+                >
+                    {error}
+                </Alert>
+            )}
+
             {/* MODALS */}
             <AddExpenseModal
                 isOpen={isExpenseModalOpen}
@@ -101,7 +146,6 @@ const GroupDetails = () => {
 
             {/* HEADER */}
             <div className="d-flex flex-column flex-md-row justify-content-between align-items-start mb-4 bg-body-tertiary p-4 rounded-3 border gap-3">
-
                 <div>
                     <h2 className="fw-bold mb-1">
                         {group.name} {categoryNameConverter(group.category)}
@@ -185,11 +229,9 @@ const GroupDetails = () => {
             {/* CONTENT */}
             <div className="row">
                 <div className="col-lg-8">
-                    {activeTab === 'expenses' ? (
-                        <ExpenseList expenses={expenses} />
-                    ) : (
-                        <GroupBalances balances={balances} />
-                    )}
+                    {activeTab === 'expenses'
+                        ? <ExpenseList expenses={expenses} />
+                        : <GroupBalances balances={balances} />}
                 </div>
 
                 <div className="col-lg-4 d-none d-lg-block">

@@ -3,11 +3,13 @@ import Modal from './Modal';
 import InputField from './InputField';
 import Button from './Button';
 import { useAuth } from '../../context/AuthContext';
+import { Alert } from 'react-bootstrap';
 
 const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
     const { user } = useAuth();
     const [loading, setLoading] = useState(false);
-    
+    const [error, setError] = useState(null);
+
     // Core Form State
     const [description, setDescription] = useState('');
     const [amount, setAmount] = useState('');
@@ -30,6 +32,7 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
 
     useEffect(() => {
         if (isOpen && group && user) {
+            setError(null); // ⭐ reset
             setPayerId(user.email || '');
             const allMemberIds = group.members.map(m => m.email);
             setInvolvedIds(allMemberIds);
@@ -106,11 +109,11 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
         const totalInput = involvedIds.reduce((sum, id) => sum + (Number(customSplits[id]) || 0), 0);
         
         if (splitType === 'PERCENT' && Math.abs(totalInput - 100) > 0.1) {
-            alert(`Total percentage is ${totalInput}%. It must be exactly 100%.`);
+            setError(`Total percentage is ${totalInput}%. It must be exactly 100%.`);
             return false;
         }
         if (splitType === 'EXACT' && Math.abs(totalInput - Number(amount)) > 0.1) {
-            alert(`Total split amount is ${totalInput}. It must equal ${amount}.`);
+            setError(`Total split amount is ${totalInput}. It must equal ₹${amount}.`);
             return false;
         }
         return true;
@@ -118,8 +121,8 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        if (!amount || Number(amount) <= 0) return alert("Please enter a valid amount");
-        if (involvedIds.length === 0) return alert("Select at least one person to split with");
+        if (!amount || Number(amount) <= 0) return setError("Please enter a valid amount");
+        if (involvedIds.length === 0) return setError("Select at least one person to split with");
         if (!validateSplits()) return;
 
         setLoading(true);
@@ -161,6 +164,13 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
         <Modal isOpen={isOpen} onClose={onClose} title="Add New Expense">
             <form onSubmit={handleSubmit}>
                 
+                {/* ⭐ ERROR ALERT */}
+                {error && (
+                    <Alert variant="danger" dismissible onClose={() => setError(null)}>
+                        {error}
+                    </Alert>
+                )}
+
                 {/* 1. Description */}
                 <div className="mb-3">
                     <InputField 

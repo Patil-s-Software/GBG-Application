@@ -54,6 +54,7 @@ const CreateGroupModal = ({ isOpen, onClose, onSubmit }) => {
                         value={formData.groupDescription}
                         onChange={(e) => setFormData({ ...formData, groupDescription: e.target.value })}
                         style={{ resize: 'none' }}
+                        required
                     />
                 </div>
 
