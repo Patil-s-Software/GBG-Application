@@ -1,10 +1,9 @@
 import React from 'react';
 import { NavLink } from 'react-router-dom';
-import { useTheme } from '../../context/ThemeContext';
+import ThemeToggle from '../../components/common/ThemeToggle';
 
 const Sidebar = ({ isOpen, onClose }) => {
-    const { theme, toggleTheme } = useTheme();
-
+    
     // 1. Add a 'comingSoon' flag to specific links
     const links = [
         { name: 'Dashboard', path: '/dashboard', icon: 'bi-speedometer2', comingSoon: false },
@@ -79,26 +78,7 @@ const Sidebar = ({ isOpen, onClose }) => {
                 </ul>
                 
                 {/* Theme Toggle Section */}
-                <div className="mt-auto p-3 border-top">
-                    <div className="d-flex align-items-center justify-content-between">
-                        <span className="small fw-bold">
-                            <i className={`bi ${theme === 'dark' ? 'bi-moon-stars-fill' : 'bi-sun-fill'} me-2`}></i>
-                            {theme === 'dark' ? 'Dark Mode' : 'Light Mode'}
-                        </span>
-                        
-                        <div className="form-check form-switch">
-                            <input 
-                                className="form-check-input" 
-                                type="checkbox" 
-                                role="switch" 
-                                id="themeSwitch"
-                                checked={theme === 'dark'}
-                                onChange={toggleTheme}
-                                style={{ cursor: 'pointer' }}
-                            />
-                        </div>
-                    </div>
-                </div>
+                    <ThemeToggle />
 
                 <div className="p-3 text-center opacity-50">
                     <small className="d-block">Project GBG v1.0</small>
