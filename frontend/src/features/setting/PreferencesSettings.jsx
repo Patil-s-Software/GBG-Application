@@ -1,18 +1,8 @@
-import React, { useState, useEffect } from 'react';
-
+import React, { useState } from 'react';
+import ThemeToggle from '../../components/common/ThemeToggle';
 const PreferencesSettings = () => {
-    // Basic logic to toggle theme class on body
-    const [isDarkMode, setIsDarkMode] = useState(() => localStorage.getItem('theme') === 'dark');
-    const [currency, setCurrency] = useState('INR');
 
-    const toggleTheme = () => {
-        const newMode = !isDarkMode;
-        setIsDarkMode(newMode);
-        
-        // Apply to DOM
-        document.documentElement.setAttribute('data-bs-theme', newMode ? 'dark' : 'light');
-        localStorage.setItem('theme', newMode ? 'dark' : 'light');
-    };
+    const [currency, setCurrency] = useState('INR');
 
     return (
         <div className="card shadow-sm border-0 bg-body-tertiary">
@@ -20,21 +10,9 @@ const PreferencesSettings = () => {
                 <h5 className="fw-bold mb-4 text-body-emphasis">App Preferences</h5>
 
                 {/* Appearance */}
-                <div className="d-flex justify-content-between align-items-center mb-4 pb-3 border-bottom">
-                    <div>
-                        <h6 className="mb-1 fw-bold text-body-emphasis">Dark Mode</h6>
-                        <p className="small text-body-secondary mb-0">Switch between light and dark themes.</p>
-                    </div>
-                    <div className="form-check form-switch">
-                        <input 
-                            className="form-check-input" 
-                            type="checkbox" 
-                            role="switch" 
-                            checked={isDarkMode}
-                            onChange={toggleTheme}
-                            style={{ width: '3em', height: '1.5em' }}
-                        />
-                    </div>
+                
+                <div className="mb-4 pb-3 border-bottom">
+                    <ThemeToggle />
                 </div>
 
                 {/* Currency */}
