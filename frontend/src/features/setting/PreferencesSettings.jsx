@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import ThemeToggle from '../../components/common/ThemeToggle';
 const PreferencesSettings = () => {
 
@@ -10,7 +10,10 @@ const PreferencesSettings = () => {
                 <h5 className="fw-bold mb-4 text-body-emphasis">App Preferences</h5>
 
                 {/* Appearance */}
+                
+                <div className="mb-4 pb-3 border-bottom">
                     <ThemeToggle />
+                </div>
 
                 {/* Currency */}
                 <div className="mb-3">
