@@ -1,10 +1,8 @@
 package com.patil.gbg.service;
 
 import com.patil.gbg.dto.*;
-import com.patil.gbg.entities.Expense;
-import com.patil.gbg.entities.Group;
-import com.patil.gbg.entities.Split;
-import com.patil.gbg.entities.User;
+import com.patil.gbg.entities.*;
+import com.patil.gbg.enums.PaymentStatus;
 import com.patil.gbg.repository.*;
 import com.patil.gbg.util.LoggedInUserProvider;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,7 +24,7 @@ public class DashboardService {
     @Autowired private GroupMemberRepository groupMemberRepository;
     @Autowired private ExpenseRepository expenseRepository;
     @Autowired private UserRepository userRepository;
-
+    @Autowired private SettlementRepository settlementRepository;
     public DashboardResponse getDashboardSummary() {
         Long currentUserId = LoggedInUserProvider.getUserId();
         DashboardResponse response = new DashboardResponse();
@@ -69,19 +67,41 @@ public class DashboardService {
         // -----------------------------
         // 3. RECENT ACTIVITY
         // -----------------------------
-        List<Expense> recentExpenses = expenseRepository.findRecentActivityForUser(currentUserId);
+        List<DashboardResponse.ActivityLog> allActivities = new ArrayList<>();
 
-        List<DashboardResponse.ActivityLog> activities = recentExpenses.stream().map(exp -> {
+        // A. Fetch & Map Expenses
+        List<Expense> recentExpenses = expenseRepository.findRecentActivityForUser(currentUserId);
+        for (Expense exp : recentExpenses) {
             DashboardResponse.ActivityLog log = new DashboardResponse.ActivityLog();
             log.setId(exp.getId());
             log.setDescription(exp.getDescription());
             log.setGroupName(groupRepository.findById(exp.getGroup_id()).map(Group::getName).orElse("Unknown Group"));
+
+            // Convert Date to LocalDateTime
             log.setTimestamp(exp.getCreated_at().toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime());
             log.setType("EXPENSE");
-            return log;
-        }).collect(Collectors.toList());
+            log.setAmount(exp.getAmount());
 
-        response.setRecentActivity(activities);
+            allActivities.add(log);
+        }
+
+        // B. Fetch & Map Settlements
+        List<Settlement> recentSettlements = settlementRepository.findRecentSettlementsForUser(currentUserId);
+        for (Settlement set : recentSettlements) {
+            DashboardResponse.ActivityLog log = getActivityLog(set);
+            allActivities.add(log);
+        }
+
+        // C. Sort combined list by Timestamp (Newest first)
+        allActivities.sort((a, b) -> b.getTimestamp().compareTo(a.getTimestamp()));
+
+        // D. Keep only the top 5 most recent overall
+        List<DashboardResponse.ActivityLog> top5Activities = allActivities.stream()
+                .limit(5)
+                .collect(Collectors.toList());
+
+        response.setRecentActivity(top5Activities);
+
 
         // -----------------------------
         // 4. DEBTS LIST (Corrected Aggregation)
@@ -141,5 +161,21 @@ public class DashboardService {
 
         response.setDebts(debts);
         return response;
+    }
+
+    private static DashboardResponse.ActivityLog getActivityLog(Settlement set) {
+        DashboardResponse.ActivityLog log = new DashboardResponse.ActivityLog();
+
+        // Format a nice readable description
+        String desc = set.getPayer().getFull_name() + " paid ₹" + set.getAmount() + " to " + set.getPayee().getFull_name();
+
+        log.setDescription(desc);
+        log.setGroupName("Settle Up");
+        log.setTimestamp(set.getCreatedAt());
+        log.setType("SETTLEMENT");
+        log.setStatus(set.getStatus().name());
+
+        log.setAmount(set.getAmount());
+        return log;
     }
 }

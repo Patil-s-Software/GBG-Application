@@ -3,6 +3,8 @@ package com.patil.gbg.repository;
 import com.patil.gbg.entities.Settlement;
 import com.patil.gbg.enums.PaymentStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -18,4 +20,9 @@ public interface SettlementRepository extends JpaRepository<Settlement, UUID> {
 
     // Check for existing pending requests to prevent duplicates
     boolean existsByPayerIdAndPayeeIdAndStatus(Long payerId, Long payeeId, PaymentStatus status);
+
+    @Query("SELECT s FROM Settlement s " +
+            "WHERE s.payer.id = :userId OR s.payee.id = :userId " +
+            "ORDER BY s.createdAt DESC LIMIT 5")
+    List<Settlement> findRecentSettlementsForUser(@Param("userId") Long userId);
 }

@@ -1,6 +1,7 @@
 package com.patil.gbg.repository;
 
 import com.patil.gbg.entities.Expense;
+import com.patil.gbg.entities.Settlement;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;

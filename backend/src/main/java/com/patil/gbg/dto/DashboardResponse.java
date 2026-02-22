@@ -46,5 +46,7 @@ public class DashboardResponse {
         private String groupName;
         private LocalDateTime timestamp;
         private String type; // "EXPENSE", "SETTLEMENT", "SYSTEM"
+        private String status;
+        private BigDecimal amount;
     }
 }
