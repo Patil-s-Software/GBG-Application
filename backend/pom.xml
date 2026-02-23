@@ -11,6 +11,8 @@
 	<groupId>com.patil</groupId>
 	<artifactId>gbg</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
+    <!-- Packaging type -->
+    <packaging>jar</packaging>
 	<name>gbg</name>
 	<description>GBG Project</description>
 	<url/>
