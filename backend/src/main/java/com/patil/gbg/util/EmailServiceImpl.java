@@ -1,43 +1,56 @@
 package com.patil.gbg.util;
 
 import com.patil.gbg.dto.SendEmailDto;
-import jakarta.mail.MessagingException;
-import jakarta.mail.internet.MimeMessage;
+import com.sendgrid.*;
+import com.sendgrid.helpers.mail.Mail;
+import com.sendgrid.helpers.mail.objects.*;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 @Service
-public class EmailServiceImpl implements EmailService{
+public class EmailServiceImpl implements EmailService {
 
-    private final JavaMailSender mailSender;
+    @Value("${sendgrid.api-key}")
+    private String apiKey;
+
+    @Value("${sendgrid.from-email}")
+    private String fromEmail;
 
     @Autowired
     private EmailTemplateBuilder templateBuilder;
 
-    public EmailServiceImpl(JavaMailSender mailSender) {
-        this.mailSender = mailSender;
-    }
-
     @Override
     public void sendEmail(SendEmailDto email) {
-        String htmlContent = templateBuilder.buildOtpEmailTemplate(email.getTo(), email.getBody());
-        MimeMessage message = mailSender.createMimeMessage();
+
+        String htmlContent = templateBuilder.buildOtpEmailTemplate(
+                email.getTo(),
+                email.getBody()
+        );
 
         try {
-            MimeMessageHelper helper =
-                    new MimeMessageHelper(message, true, "UTF-8");
-            helper.setTo(email.getTo().trim());
-            helper.setSubject(email.getSubject());
-            helper.setText(htmlContent, true);
+            Email from = new Email(fromEmail);
+            Email to = new Email(email.getTo().trim());
 
-            mailSender.send(message);
-        } catch (MessagingException e) {
-            throw new RuntimeException(e);
+            Content content = new Content("text/html", htmlContent);
+
+            Mail mail = new Mail(from, email.getSubject(), to, content);
+
+            SendGrid sg = new SendGrid(apiKey);
+            Request request = new Request();
+
+            request.setMethod(Method.POST);
+            request.setEndpoint("mail/send");
+            request.setBody(mail.build());
+
+            Response response = sg.api(request);
+
+            if (response.getStatusCode() >= 400) {
+                throw new RuntimeException("SendGrid error: " + response.getBody());
+            }
+
+        } catch (Exception e) {
+            throw new RuntimeException(e.getMessage(), e);
         }
-
     }
-
 }

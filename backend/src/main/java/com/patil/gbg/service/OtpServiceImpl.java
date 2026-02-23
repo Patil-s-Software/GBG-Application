@@ -6,10 +6,8 @@ import com.patil.gbg.exceptions.DuplicateResourceException;
 import com.patil.gbg.repository.UserRepository;
 import com.patil.gbg.util.EmailService;
 import com.patil.gbg.repository.EmailOtpRepository;
-import jakarta.mail.internet.MimeMessage;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
