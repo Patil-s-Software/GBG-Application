@@ -24,7 +24,7 @@ jobs:
           script: |
             echo "Starting deployment..."
 
-            cd /home/ubuntu/gbg-application
+            cd /home/ubuntu/GBG-Application
             git fetch origin
             git reset --hard origin/main
 
