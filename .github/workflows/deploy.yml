@@ -37,7 +37,7 @@ jobs:
 
             docker run -d \
               --name backend-app \
-              --env-file .env \
+              --env-file ../.env \
               -p 8080:8080 \
               --restart unless-stopped \
               backend-app
