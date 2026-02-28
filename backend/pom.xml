@@ -93,12 +93,7 @@
             <scope>runtime</scope>
         </dependency>
 
-        <!-- Email -->
-<!--        <dependency>-->
-<!--            <groupId>org.springframework.boot</groupId>-->
-<!--            <artifactId>spring-boot-starter-mail</artifactId>-->
-<!--        </dependency>-->
-
+        <!-- Send Grid Mail -->
         <dependency>
             <groupId>com.sendgrid</groupId>
             <artifactId>sendgrid-java</artifactId>
