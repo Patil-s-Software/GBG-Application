@@ -1,5 +1,7 @@
 package com.patil.gbg.service;
 
+import com.patil.gbg.email.dto.InviteEmailRequest;
+import com.patil.gbg.email.event.EmailEvent;
 import com.patil.gbg.entities.Group;
 import com.patil.gbg.entities.GroupMember;
 import com.patil.gbg.entities.User;
@@ -7,13 +9,18 @@ import com.patil.gbg.exceptions.ResourceNotFoundException;
 import com.patil.gbg.repository.GroupMemberRepository;
 import com.patil.gbg.repository.GroupRepository;
 import com.patil.gbg.repository.UserRepository;
+import com.patil.gbg.util.EmailService;
 import com.patil.gbg.util.LoggedInUserProvider;
+import com.patil.gbg.util.NameExtractorUtil;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -27,6 +34,12 @@ public class GroupMemberServiceImpl implements GroupMemberService {
 
     @Autowired
     private GroupRepository groupRepository;
+
+    private final ApplicationEventPublisher eventPublisher;
+
+    public GroupMemberServiceImpl(ApplicationEventPublisher eventPublisher) {
+        this.eventPublisher = eventPublisher;
+    }
 
     @Override
     public void addGroupAdmim(Group group, Long createdBy) {
@@ -46,7 +59,7 @@ public class GroupMemberServiceImpl implements GroupMemberService {
 
     @Transactional
     @Override
-    public void addUsers(List<String> emails, UUID groupId) {
+    public String addUsers(List<String> emails, UUID groupId) {
 
 
         Group group = groupRepository.findById(groupId).orElseThrow(() -> new ResourceNotFoundException("Group", "id", String.valueOf(groupId)));
@@ -68,14 +81,29 @@ public class GroupMemberServiceImpl implements GroupMemberService {
 
         List<String> nonExistingEmails = emails.stream().filter(email -> !existingEmails.contains(email)).toList();
 
+        User userDetail = userRepository.getUserById(loggedInUserId);
 
         if (!nonExistingEmails.isEmpty()) {
-            // sendInviteEmail(nonExistingEmails, group);  // 📩 TODO: implement later
+
+            for (String toEmail : nonExistingEmails) {
+
+                InviteEmailRequest request = InviteEmailRequest.builder()
+                        .to(toEmail)
+                        .subject("You are invited to join group " + group.getName())
+                        .fromName("GBG Team")
+                        .websiteLink("http://gbg-react.s3-website-us-east-1.amazonaws.com/dashboard" + group.getId())
+                        .invitedUserName(NameExtractorUtil.extractNameFromEmail(toEmail))
+                        .inviterName(userDetail.getFull_name())
+                        .message(userDetail.getFull_name() + " invited you to join the group " + group.getName())
+                        .build();
+
+                eventPublisher.publishEvent(new EmailEvent(this, request));
+            }
+
+            return "Invitation Email Sent!";
         }
 
-
         List<Long> existingMemberIds = groupMemberRepository.findUserIdsByGroupId(groupId);
-
 
         List<GroupMember> membersToSave = existingUsers.stream().filter(user -> !existingMemberIds.contains(user.getId())).map(user -> {
             GroupMember member = new GroupMember();
@@ -91,6 +119,8 @@ public class GroupMemberServiceImpl implements GroupMemberService {
 
 
         groupMemberRepository.saveAll(membersToSave);
+
+        return "User Add in group";
     }
 
     @Override
