@@ -90,6 +90,7 @@ public class GroupMemberServiceImpl implements GroupMemberService {
                 InviteEmailRequest request = InviteEmailRequest.builder()
                         .to(toEmail)
                         .subject("You are invited to join group " + group.getName())
+                        //TODO: Need to be dynamic for different approches like dev and prod
                         .fromName("GBG Team")
                         .websiteLink("http://gbg-react.s3-website-us-east-1.amazonaws.com/dashboard" + group.getId())
                         .invitedUserName(NameExtractorUtil.extractNameFromEmail(toEmail))

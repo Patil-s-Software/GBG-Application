@@ -115,94 +115,94 @@ public class EmailTemplateBuilder {
 
     public String buildInviteTemplate(InviteEmailRequest request) {
         return """
-        <!DOCTYPE html>
-        <html lang="en">
-        <head>
-            <meta charset="UTF-8">
-            <meta name="viewport" content="width=device-width, initial-scale=1.0">
-            <title>You're Invited!</title>
-            <style>
-                body {
-                    font-family: Arial, sans-serif;
-                    background-color: #f5f8fd;
-                    margin: 0;
-                    padding: 0;
-                    color: #333;
-                }
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>You're Invited!</title>
+        <style>
+            body {
+                font-family: Arial, sans-serif;
+                background-color: #f5f8fd;
+                margin: 0;
+                padding: 0;
+                color: #333;
+            }
+            .container {
+                max-width: 600px;
+                margin: 20px auto;
+                background-color: #ffffff;
+                border-radius: 10px;
+                overflow: hidden;
+                box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            }
+            .header {
+                background-color: #0d6efd;
+                color: #ffffff;
+                text-align: center;
+                padding: 30px;
+                font-size: 24px;
+                font-weight: bold;
+            }
+            .body {
+                padding: 30px;
+                font-size: 16px;
+                line-height: 1.5;
+            }
+            .body p {
+                margin: 15px 0;
+            }
+            .button {
+                display: inline-block;
+                background-color: #0d6efd;
+                color: #fff;
+                text-decoration: none;
+                padding: 12px 25px;
+                border-radius: 5px;
+                font-weight: bold;
+                margin: 20px 0;
+            }
+            .footer {
+                text-align: center;
+                font-size: 12px;
+                color: #777;
+                padding: 20px;
+            }
+            @media (max-width: 480px) {
                 .container {
-                    max-width: 600px;
-                    margin: 20px auto;
-                    background-color: #ffffff;
-                    border-radius: 10px;
-                    overflow: hidden;
-                    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+                    width: 90%% !important;  /* FIXED */
+                    margin: 10px auto;
                 }
                 .header {
-                    background-color: #0d6efd;
-                    color: #ffffff;
-                    text-align: center;
-                    padding: 30px;
-                    font-size: 24px;
-                    font-weight: bold;
-                }
-                .body {
-                    padding: 30px;
-                    font-size: 16px;
-                    line-height: 1.5;
-                }
-                .body p {
-                    margin: 15px 0;
-                }
-                .button {
-                    display: inline-block;
-                    background-color: #0d6efd;
-                    color: #fff;
-                    text-decoration: none;
-                    padding: 12px 25px;
-                    border-radius: 5px;
-                    font-weight: bold;
-                    margin: 20px 0;
-                }
-                .footer {
-                    text-align: center;
-                    font-size: 12px;
-                    color: #777;
+                    font-size: 20px;
                     padding: 20px;
                 }
-                @media (max-width: 480px) {
-                    .container {
-                        width: 90% !important;
-                        margin: 10px auto;
-                    }
-                    .header {
-                        font-size: 20px;
-                        padding: 20px;
-                    }
-                    .body {
-                        padding: 20px;
-                    }
+                .body {
+                    padding: 20px;
                 }
-            </style>
-        </head>
-        <body>
-            <div class="container">
-                <div class="header">GBG Invitation</div>
-                <div class="body">
-                    <p>Hello %s,</p>
-                    <p><strong>%s</strong> has invited you to join our network.</p>
-                    <p>Message: <em>"%s"</em></p>
-                    <p>
-                        <a href="%s" target="_blank" class="button">Accept Invitation</a>
-                    </p>
-                    <p>If you did not expect this invitation, you can ignore this email.</p>
-                </div>
-                <div class="footer">
-                    Sent to %s. Powered by GBG.
-                </div>
+            }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div class="header">GBG Invitation</div>
+            <div class="body">
+                <p>Hello %s,</p>
+                <p><strong>%s</strong> has invited you to join our network.</p>
+                <p>Message: <em>"%s"</em></p>
+                <p>
+                    <a href="%s" target="_blank" class="button">Accept Invitation</a>
+                </p>
+                <p>If you did not expect this invitation, you can ignore this email.</p>
             </div>
-        </body>
-        </html>
-        """.formatted(
+            <div class="footer">
+                Sent to %s. Powered by GBG.
+            </div>
+        </div>
+    </body>
+    </html>
+    """.formatted(
                 request.getInvitedUserName(),
                 request.getInviterName(),
                 request.getMessage(),

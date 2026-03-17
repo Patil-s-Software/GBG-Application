@@ -9,10 +9,12 @@ import com.sendgrid.SendGrid;
 import com.sendgrid.helpers.mail.Mail;
 import com.sendgrid.helpers.mail.objects.Content;
 import com.sendgrid.helpers.mail.objects.Email;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 
+@Slf4j
 @Service
 public class SendGridEmailServiceImpl implements EmailService {
 
@@ -48,12 +50,11 @@ public class SendGridEmailServiceImpl implements EmailService {
 
             Response response = sendGrid.api(sendGridRequest);
 
-            // Optional: Logging
-            System.out.println("Email sent. Status Code: " + response.getStatusCode());
+          log.info("Email sent. Status Code: "+ response.getStatusCode());
 
         } catch (IOException ex) {
-            // Proper production logging instead of print
-            System.err.println("Failed to send invite email: " + ex.getMessage());
+            log.error("Failed to send invite email: "+ ex.getMessage());
+            // TODO
             // Later we can add retry mechanism here
         }
     }

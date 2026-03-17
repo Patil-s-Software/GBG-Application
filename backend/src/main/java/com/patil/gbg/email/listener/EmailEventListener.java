@@ -28,8 +28,8 @@ public class EmailEventListener {
             emailService.sendInviteEmail(inviteRequest);
         }
 
-        // Later you can add:
-        // else if (request instanceof OtpEmailRequest otpRequest) { ... }
+        // TODO
+        // later we can add another event as per need here like otp_event, settlement_event
     }
 }
 

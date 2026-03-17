@@ -56,27 +56,4 @@ public class EmailServiceImpl implements EmailService {
         }
     }
 
-    @Override
-    public void sendInvitationEmail(String toEmail, String groupName, String userFullName) {
-
-    }
-
-//    @Override
-//    public void sendInvitationEmail(String toEmail, String groupName, String userFullName) {
-//        String siteUrl = "www.gbg.com";
-//        String htmlContent = templateBuilder.buildGroupInvitationTemplate("Friend", userFullName, groupName, siteUrl);
-//        MimeMessage message = mailSender.createMimeMessage();
-//
-//        try {
-//            MimeMessageHelper helper =
-//                    new MimeMessageHelper(message, true, "UTF-8");
-//            helper.setTo(toEmail);
-//            helper.setSubject("Use for GBG Platform");
-//            helper.setText(htmlContent, true);
-//
-//            mailSender.send(message);
-//        } catch (MessagingException e) {
-//            throw new RuntimeException(e);
-//        }
-//    }
 }
