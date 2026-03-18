@@ -9,7 +9,7 @@ public interface GroupMemberService {
     void addGroupAdmim(Group group, Long createdBy);
     void deleteAllMemberInAGroup(UUID groupId);
 
-    void addUsers(List<String> emails, UUID groupId);
+    String addUsers(List<String> emails, UUID groupId);
 
     void removeUserFromGroup(UUID groupId, String email);
 }

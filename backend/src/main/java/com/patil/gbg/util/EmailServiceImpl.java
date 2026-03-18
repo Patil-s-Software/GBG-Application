@@ -1,6 +1,7 @@
 package com.patil.gbg.util;
 
 import com.patil.gbg.dto.SendEmailDto;
+import com.patil.gbg.email.util.EmailTemplateBuilder;
 import com.sendgrid.*;
 import com.sendgrid.helpers.mail.Mail;
 import com.sendgrid.helpers.mail.objects.*;
@@ -45,6 +46,7 @@ public class EmailServiceImpl implements EmailService {
 
             Response response = sg.api(request);
 
+
             if (response.getStatusCode() >= 400) {
                 throw new RuntimeException("SendGrid error: " + response.getBody());
             }
@@ -53,4 +55,5 @@ public class EmailServiceImpl implements EmailService {
             throw new RuntimeException(e.getMessage(), e);
         }
     }
+
 }

@@ -23,8 +23,8 @@ public class GroupMemberController {
 
     @PostMapping("/group/{groupId}/members")
     public ResponseEntity<ApiResponse> addUserInGroup(@PathVariable UUID groupId, @RequestBody Map<String, List<String>> payload){
-        groupMemberService.addUsers(payload.get("emails"),groupId);
-        return new ResponseEntity<>(new ApiResponse("Users Added !", true), HttpStatus.CREATED);
+        String result = groupMemberService.addUsers(payload.get("emails"),groupId); //Need to display message to user
+        return new ResponseEntity<>(new ApiResponse(result, true), HttpStatus.CREATED);
     }
 
 
