@@ -1,7 +1,4 @@
-package com.patil.gbg.exceptions;
-
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Pattern;
+package com.patil.gbg.email.exception;
 
 public class OtpValidationException extends RuntimeException {
     private String message;

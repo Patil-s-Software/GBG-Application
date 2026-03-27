@@ -1,4 +1,4 @@
-package com.patil.gbg.util;
+package com.patil.gbg.email.util;
 
 public final class NameExtractorUtil {
 
