@@ -1,7 +1,6 @@
-package com.patil.gbg.controller;
+package com.patil.gbg.email.controller;
 
-import com.patil.gbg.dto.SendEmailDto;
-import com.patil.gbg.service.OtpService;
+import com.patil.gbg.email.service.OtpService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

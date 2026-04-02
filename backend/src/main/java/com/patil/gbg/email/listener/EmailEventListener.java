@@ -2,6 +2,7 @@ package com.patil.gbg.email.listener;
 
 import com.patil.gbg.email.dto.BaseEmailRequest;
 import com.patil.gbg.email.dto.InviteEmailRequest;
+import com.patil.gbg.email.dto.OtpEmailRequest;
 import com.patil.gbg.email.event.EmailEvent;
 import com.patil.gbg.email.service.EmailService;
 import org.springframework.context.event.EventListener;
@@ -23,13 +24,22 @@ public class EmailEventListener {
 
         BaseEmailRequest request = event.getEmailRequest();
 
-        // For now, we only support InviteEmailRequest
+        // For InviteEmailRequest
         if (request instanceof InviteEmailRequest inviteRequest) {
             emailService.sendInviteEmail(inviteRequest);
         }
-
+        // For Send Email OTP
+        else if (request instanceof OtpEmailRequest otpRequest) {
+            emailService.sendEmailOtp(otpRequest);
+        }
+        else {
+            // Optional: for debugging future cases
+            throw new IllegalArgumentException("Unsupported email request type: "
+                    + request.getClass().getSimpleName());
+        }
         // TODO
-        // later we can add another event as per need here like otp_event, settlement_event
+        // later we can add another event as per need here like settlement_event
     }
+
 }
 

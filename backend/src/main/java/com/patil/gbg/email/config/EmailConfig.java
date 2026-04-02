@@ -1,4 +1,4 @@
-package com.patil.gbg.config;
+package com.patil.gbg.email.config;
 
 import com.sendgrid.SendGrid;
 import org.springframework.beans.factory.annotation.Value;

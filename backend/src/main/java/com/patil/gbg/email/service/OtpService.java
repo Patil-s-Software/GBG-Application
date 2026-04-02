@@ -1,4 +1,4 @@
-package com.patil.gbg.service;
+package com.patil.gbg.email.service;
 
 public interface OtpService {
 

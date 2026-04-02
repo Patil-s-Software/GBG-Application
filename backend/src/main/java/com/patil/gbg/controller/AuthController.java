@@ -2,14 +2,12 @@ package com.patil.gbg.controller;
 
 import com.patil.gbg.dto.*;
 import com.patil.gbg.entities.RefreshToken;
-import com.patil.gbg.entities.User;
-import com.patil.gbg.exceptions.DuplicateResourceException;
-import com.patil.gbg.exceptions.OtpValidationException;
+import com.patil.gbg.email.exception.OtpValidationException;
 import com.patil.gbg.exceptions.ResourceNotFoundException;
 import com.patil.gbg.repository.UserRepository;
 import com.patil.gbg.security.CustomUserDetails;
 import com.patil.gbg.security.JwtUtil;
-import com.patil.gbg.service.OtpService;
+import com.patil.gbg.email.service.OtpService;
 import com.patil.gbg.service.RefreshTokenService;
 import com.patil.gbg.service.UserService;
 import jakarta.validation.Valid;
