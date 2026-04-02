@@ -20,8 +20,8 @@ dist/
 build/
 
 # Environment
-# .env
-# .env.*
+.env
+.env.*
 
 # IDE
 .vscode/
