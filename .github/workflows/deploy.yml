@@ -16,6 +16,7 @@ jobs:
   deploy-backend:
     name: Deploy Backend to EC2
     runs-on: ubuntu-latest
+    environment: gbg-secret-for-aws
 
 
     steps:
@@ -59,7 +60,7 @@ jobs:
   deploy-frontend:
     name: Deploy Frontend to S3
     runs-on: ubuntu-latest
-
+    environment: gbg-secret-for-aws
 
     steps:
       - name: Checkout Repository
