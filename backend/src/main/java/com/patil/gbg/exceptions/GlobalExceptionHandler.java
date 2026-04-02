@@ -1,6 +1,7 @@
 package com.patil.gbg.exceptions;
 
 import com.patil.gbg.dto.ApiResponse;
+import com.patil.gbg.email.exception.OtpValidationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;

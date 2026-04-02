@@ -9,18 +9,15 @@ import com.patil.gbg.exceptions.ResourceNotFoundException;
 import com.patil.gbg.repository.GroupMemberRepository;
 import com.patil.gbg.repository.GroupRepository;
 import com.patil.gbg.repository.UserRepository;
-import com.patil.gbg.util.EmailService;
 import com.patil.gbg.util.LoggedInUserProvider;
-import com.patil.gbg.util.NameExtractorUtil;
+import com.patil.gbg.email.util.NameExtractorUtil;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 
 @Service

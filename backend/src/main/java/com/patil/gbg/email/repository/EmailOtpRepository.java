@@ -1,6 +1,6 @@
-package com.patil.gbg.repository;
+package com.patil.gbg.email.repository;
 
-import com.patil.gbg.entities.EmailOtp;
+import com.patil.gbg.email.entity.EmailOtp;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
