@@ -17,7 +17,6 @@ jobs:
     name: Deploy Backend to EC2
     runs-on: ubuntu-latest
 
-    if: contains(join(github.event.commits.*.modified, ','), 'backend/')
 
     steps:
       - name: Checkout Repository
@@ -61,7 +60,6 @@ jobs:
     name: Deploy Frontend to S3
     runs-on: ubuntu-latest
 
-    if: contains(join(github.event.commits.*.modified, ','), 'frontend/')
 
     steps:
       - name: Checkout Repository
