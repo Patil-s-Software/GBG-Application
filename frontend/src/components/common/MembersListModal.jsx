@@ -3,18 +3,18 @@ import Modal from './Modal';
 import Button from './Button';
 import { getAvatar } from '../../util/avatarHelper';
 
-const MembersListModal = ({ isOpen, onClose, members, onAddMember }) => {
+const MembersListModal = ({ isOpen, onClose, members, onAddMember, success, error: memberError }) => {
     const [isAdding, setIsAdding] = useState(false);
     const [email, setEmail] = useState('');
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState('');
+    const [formError, setFormError] = useState('');
 
     const handleAddSubmit = async (e) => {
         e.preventDefault();
-        setError('');
+        setFormError('');
     
         if (!email.includes('@')) {
-            setError('Please enter a valid email address');
+            setFormError('Please enter a valid email address');
             return;
         }
 
@@ -24,15 +24,7 @@ const MembersListModal = ({ isOpen, onClose, members, onAddMember }) => {
             setEmail('');
             setIsAdding(false);
         } catch (err) {
-            // Handle the dynamic error message from the Backend
-            // Check both err.response.data.message AND err.response.data.data.message
-            // depending on how your ApiResponse wrapper is structured.
-            const errorMessage = err.response?.data?.data?.message
-                                 || err.response?.data?.message
-                                 || err.message
-                                 || 'An unexpected error occurred';
-
-            setError(errorMessage);
+            // The parent handler will expose the backend error via memberError.
         } finally {
             setLoading(false);
         }
@@ -88,34 +80,41 @@ const MembersListModal = ({ isOpen, onClose, members, onAddMember }) => {
     {/* 1. Input Field (Standalone, full width) */}
     <input 
         type="email" 
-        className={`form-control mb-3 ${error ? 'is-invalid' : ''}`}
+        className={`form-control mb-3 ${formError ? 'is-invalid' : ''}`}
         placeholder="friend@example.com"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         autoFocus
     />
     
-    {error && <div className="text-danger small mb-3">{error}</div>}
+    {formError && <div className="text-danger small mb-3">{formError}</div>}
     
     {/* 2. Button Row (Aligned to the Right) */}
     <div className="d-flex justify-content-end gap-2">
         <Button 
             type="button" 
-            variant="secondary" // Using secondary (Grey) makes 'Add' pop more
+            variant="secondary"
             className="btn-sm"
             onClick={() => {
                 setIsAdding(false);
-                setError('');
+                setFormError('');
             }}
         >
             Cancel
         </Button>
 
-        <Button type="submit" variant="primary" className="btn-sm" isLoading={loading}>
+        <Button type="submit" variant="primary" className="btn-sm text-body-secondary" isLoading={loading}>
             Add Member
         </Button>
     </div>
 </form>
+            )}
+
+            {(success || memberError) && (
+                <div className="mt-3">
+                    {success && <div className="alert alert-success mb-2">{success}</div>}
+                    {memberError && <div className="alert alert-danger mb-0">{memberError}</div>}
+                </div>
             )}
         </Modal>
     );

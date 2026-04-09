@@ -20,7 +20,7 @@ const ExpenseItem = ({ expense, onViewClick }) => {
             {/* Date Box */}
             <div className="text-center me-3 text-muted" style={{ minWidth: '50px' }}>
                 <div className="small text-uppercase fw-bold" style={{ fontSize: '0.7rem' }}>{month}</div>
-                <div className="h4 mb-0 fw-bold text-dark">{day}</div>
+                <div className="h4 mb-0 fw-bold text-body-dark">{day}</div>
             </div>
 
             {/* Icon */}
@@ -38,7 +38,7 @@ const ExpenseItem = ({ expense, onViewClick }) => {
                     </Badge>
                 </div>
                 <div className="small text-muted">
-                    <span className="fw-medium text-primary">{expense.payerName}</span> paid <span className="text-dark fw-bold">₹{expense.amount}</span>
+                    <span className="fw-medium text-body-primary">{expense.payerName}</span> paid <span className="text-body-dark fw-bold">₹{expense.amount}</span>
                 </div>
             </div>
 
