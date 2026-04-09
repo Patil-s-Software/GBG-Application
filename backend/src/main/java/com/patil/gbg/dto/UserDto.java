@@ -16,7 +16,9 @@ public class UserDto {
 
     private String avatar_url;
 
-    @Pattern(regexp = "^\\d{10}$", message = "Only digits are allowed")
+    @Pattern(regexp = "^(\\d{10})?$", message = "Number Must be exactly 10 digits")
     private String mobile_number;
+
+    private boolean isAdmin = false;
 
 }
