@@ -1,6 +1,7 @@
 package com.patil.gbg.controller;
 
 import com.patil.gbg.dto.ApiResponse;
+import com.patil.gbg.dto.GroupActionResponse;
 import com.patil.gbg.dto.GroupMembersDto;
 import com.patil.gbg.service.GroupMemberService;
 import jakarta.validation.Valid;
@@ -22,9 +23,21 @@ public class GroupMemberController {
     private GroupMemberService groupMemberService;
 
     @PostMapping("/group/{groupId}/members")
-    public ResponseEntity<ApiResponse> addUserInGroup(@PathVariable UUID groupId, @RequestBody Map<String, List<String>> payload){
-        String result = groupMemberService.addUsers(payload.get("emails"),groupId); //Need to display message to user
-        return new ResponseEntity<>(new ApiResponse(result, true), HttpStatus.CREATED);
+    public ResponseEntity<ApiResponse> addUserInGroup(
+            @PathVariable UUID groupId,
+            @RequestBody Map<String, String> payload) { // Changed to String
+
+        String email = payload.get("emails");
+        GroupActionResponse result = groupMemberService.addUsers(email, groupId);
+
+        // We wrap the result in your existing ApiResponse wrapper
+        return new ResponseEntity<>(
+                new ApiResponse(
+                        String.format("%s %s", result.getEmail(), result.getMessage()),
+                        true
+                ),
+                HttpStatus.OK
+        );
     }
 
 

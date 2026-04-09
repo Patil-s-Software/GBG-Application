@@ -55,10 +55,10 @@ public class SendGridEmailServiceImpl implements EmailService {
             sendGridRequest.setBody(mail.build());
 
             Response response = sendGrid.api(sendGridRequest);
-            if (response.getStatusCode() != 200) {
-                log.error("Failed to send invitation mail {} to :",request.getTo());
-            }else{
+            if (response.getStatusCode() >= 200 && response.getStatusCode() < 300) {
                 log.info("Email sent. Status Code: {}", response.getStatusCode());
+            }else{
+                log.error("Failed to send invitation mail to {} status code {} :",request.getTo(), response.getStatusCode());
             }
 
         } catch (Throwable ex) {

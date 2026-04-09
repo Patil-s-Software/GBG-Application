@@ -42,4 +42,6 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long >
     Long countMembersInGroup(@Param("groupId") UUID groupId, @Param("userIds") List<Long> userIds);
 
     boolean existsByUserIdAndGroupId(Long currentUserId, UUID id);
+
+    boolean existsByGroupIdAndUserId(UUID groupId, Long id);
 }

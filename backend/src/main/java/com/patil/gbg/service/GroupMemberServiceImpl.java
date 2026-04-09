@@ -1,5 +1,6 @@
 package com.patil.gbg.service;
 
+import com.patil.gbg.dto.GroupActionResponse;
 import com.patil.gbg.email.dto.InviteEmailRequest;
 import com.patil.gbg.email.event.EmailEvent;
 import com.patil.gbg.entities.Group;
@@ -18,6 +19,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -56,69 +58,58 @@ public class GroupMemberServiceImpl implements GroupMemberService {
 
     @Transactional
     @Override
-    public String addUsers(List<String> emails, UUID groupId) {
+    public GroupActionResponse addUsers(String email, UUID groupId) {
+        // 1. Fetch Group
+        Group group = groupRepository.findById(groupId)
+                .orElseThrow(() -> new ResourceNotFoundException("Group", "id", String.valueOf(groupId)));
 
-
-        Group group = groupRepository.findById(groupId).orElseThrow(() -> new ResourceNotFoundException("Group", "id", String.valueOf(groupId)));
-
-
+        // 2. Check Permissions
         Long loggedInUserId = LoggedInUserProvider.getUserId();
         boolean isAdmin = groupMemberRepository.existsByGroupIdAndUserIdAndIsAdminTrue(groupId, loggedInUserId);
 
         if (!isAdmin) {
             throw new AccessDeniedException("Only admin can add users to group");
         }
-
-
-        List<User> existingUsers = userRepository.findByEmailIn(emails);
-
-
-        List<String> existingEmails = existingUsers.stream().map(User::getEmail).toList();
-
-
-        List<String> nonExistingEmails = emails.stream().filter(email -> !existingEmails.contains(email)).toList();
-
-        User userDetail = userRepository.getUserById(loggedInUserId);
-
-        if (!nonExistingEmails.isEmpty()) {
-
-            for (String toEmail : nonExistingEmails) {
-
-                InviteEmailRequest request = InviteEmailRequest.builder()
-                        .to(toEmail)
-                        .subject("You are invited to join group " + group.getName())
-                        //TODO: Need to be dynamic for different approches like dev and prod
-                        .fromName("GBG Team")
-                        .websiteLink("http://gbg-react.s3-website-us-east-1.amazonaws.com/dashboard" + group.getId())
-                        .invitedUserName(NameExtractorUtil.extractNameFromEmail(toEmail))
-                        .inviterName(userDetail.getFull_name())
-                        .message(userDetail.getFull_name() + " invited you to join the group " + group.getName())
-                        .build();
-
-                eventPublisher.publishEvent(new EmailEvent(this, request));
+        // 3. Check if User exists in the system
+        Optional<User> userOptional = userRepository.findByEmail(email);
+        // 4. Case: User exists, check if already in group
+        User existingUser = null;
+        if (userOptional.isPresent()) {
+            existingUser = userOptional.get();
+            boolean alreadyMember = groupMemberRepository.existsByGroupIdAndUserId(groupId, existingUser.getId());
+            if (alreadyMember) {
+                return new GroupActionResponse(email, "ALREADY_MEMBER", " is Already in this group.");
             }
-
-            return "Invitation Email Sent!";
         }
 
-        List<Long> existingMemberIds = groupMemberRepository.findUserIdsByGroupId(groupId);
+        if (userOptional.isEmpty()) {
+            // CASE: User not registered -> Send Invite
+            User inviter = userRepository.getUserById(loggedInUserId);
 
-        List<GroupMember> membersToSave = existingUsers.stream().filter(user -> !existingMemberIds.contains(user.getId())).map(user -> {
-            GroupMember member = new GroupMember();
-            member.setGroup(group);
-            member.setUser(user);
-            member.setIsAdmin(false);
-            return member;
-        }).toList();
+            InviteEmailRequest request = InviteEmailRequest.builder()
+                    .to(email)
+                    .subject("Join our group: " + group.getName())
+                    .fromName("GBG Team")
+                    .websiteLink("http://gbg-react.s3-website-us-east-1.amazonaws.com/dashboard/" + group.getId())
+                    .invitedUserName(NameExtractorUtil.extractNameFromEmail(email))
+                    .inviterName(inviter.getFull_name())
+                    .message(inviter.getFull_name() + " invited you to " + group.getName())
+                    .build();
 
-        if (membersToSave.isEmpty()) {
-            throw new RuntimeException("All valid users are already members of this group");
+            eventPublisher.publishEvent(new EmailEvent(this, request));
+
+            return new GroupActionResponse(email, "INVITED", " is not registered. Invitation Mail Send!");
         }
 
 
-        groupMemberRepository.saveAll(membersToSave);
+        // 5. Case: User exists and not in group -> Add them
+        GroupMember member = new GroupMember();
+        member.setGroup(group);
+        member.setUser(existingUser);
+        member.setIsAdmin(false);
+        groupMemberRepository.save(member);
 
-        return "User Add in group";
+        return new GroupActionResponse(email, "ADDED", " added to the group successfully.");
     }
 
     @Override
