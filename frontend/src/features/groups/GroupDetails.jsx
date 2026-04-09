@@ -79,15 +79,19 @@ const GroupDetails = () => {
         setSuccess(null);
 
         try {
-            await addMembersToGroup(id, [email]);
+            // Change [email] to just email
+            const data = await addMembersToGroup(id, email); 
+            
             const updatedGroupData = await getGroupDetails(id);
             setGroup(updatedGroupData);
 
-            setSuccess("Member added successfully");
-
+            // Access the message from your new GroupActionResponse DTO
+            setSuccess(data.message || "Action successful");
+            return data;
         } catch (err) {
+            // The error will be caught here and re-thrown to handleAddSubmit
             setError(extractApiError(err, "Failed to add member"));
-            throw err;
+            throw err; 
         }
     };
 

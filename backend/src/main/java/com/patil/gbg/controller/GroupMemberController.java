@@ -27,11 +27,17 @@ public class GroupMemberController {
             @PathVariable UUID groupId,
             @RequestBody Map<String, String> payload) { // Changed to String
 
-        String email = payload.get("email");
+        String email = payload.get("emails");
         GroupActionResponse result = groupMemberService.addUsers(email, groupId);
 
         // We wrap the result in your existing ApiResponse wrapper
-        return new ResponseEntity<>(new ApiResponse(result.getMessage(), true), HttpStatus.OK);
+        return new ResponseEntity<>(
+                new ApiResponse(
+                        String.format("%s %s Status : %s", result.getEmail(), result.getMessage(), result.getStatus()),
+                        true
+                ),
+                HttpStatus.OK
+        );
     }
 
 

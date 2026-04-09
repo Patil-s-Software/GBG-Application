@@ -70,9 +70,17 @@ public class GroupMemberServiceImpl implements GroupMemberService {
         if (!isAdmin) {
             throw new AccessDeniedException("Only admin can add users to group");
         }
-
         // 3. Check if User exists in the system
         Optional<User> userOptional = userRepository.findByEmail(email);
+        // 4. Case: User exists, check if already in group
+        User existingUser = null;
+        if (userOptional.isPresent()) {
+            existingUser = userOptional.get();
+            boolean alreadyMember = groupMemberRepository.existsByGroupIdAndUserId(groupId, existingUser.getId());
+            if (alreadyMember) {
+                return new GroupActionResponse(email, "ALREADY_MEMBER", " is Already in this group.");
+            }
+        }
 
         if (userOptional.isEmpty()) {
             // CASE: User not registered -> Send Invite
@@ -90,16 +98,9 @@ public class GroupMemberServiceImpl implements GroupMemberService {
 
             eventPublisher.publishEvent(new EmailEvent(this, request));
 
-            return new GroupActionResponse(email, "INVITED", "User not registered. Invitation email sent!");
+            return new GroupActionResponse(email, "INVITED", " is not registered. Invitation Mail Send!");
         }
 
-        // 4. Case: User exists, check if already in group
-        User existingUser = userOptional.get();
-        boolean alreadyMember = groupMemberRepository.existsByGroupIdAndUserId(groupId, existingUser.getId());
-
-        if (alreadyMember) {
-            return new GroupActionResponse(email, "ALREADY_MEMBER", "This user is already a member of the group.");
-        }
 
         // 5. Case: User exists and not in group -> Add them
         GroupMember member = new GroupMember();
@@ -108,7 +109,7 @@ public class GroupMemberServiceImpl implements GroupMemberService {
         member.setIsAdmin(false);
         groupMemberRepository.save(member);
 
-        return new GroupActionResponse(email, "ADDED", "User added to the group successfully.");
+        return new GroupActionResponse(email, "ADDED", " added to the group successfully.");
     }
 
     @Override
