@@ -9,34 +9,34 @@ const MembersListModal = ({ isOpen, onClose, members, onAddMember }) => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState('');
 
-const handleAddSubmit = async (e) => {
-    e.preventDefault();
-    setError('');
+    const handleAddSubmit = async (e) => {
+        e.preventDefault();
+        setError('');
     
-    if (!email.includes('@')) {
-        setError('Please enter a valid email address');
-        return;
-    }
+        if (!email.includes('@')) {
+            setError('Please enter a valid email address');
+            return;
+        }
 
-    setLoading(true);
-    try {
-        await onAddMember(email); 
-        setEmail('');
-        setIsAdding(false); 
-    } catch (err) {
-        // Handle the dynamic error message from the Backend
-        // Check both err.response.data.message AND err.response.data.data.message
-        // depending on how your ApiResponse wrapper is structured.
-        const errorMessage = err.response?.data?.data?.message 
-                             || err.response?.data?.message 
-                             || err.message 
-                             || 'An unexpected error occurred';
-        
-        setError(errorMessage);
-    } finally {
-        setLoading(false);
-    }
-};
+        setLoading(true);
+        try {
+            await onAddMember(email);
+            setEmail('');
+            setIsAdding(false);
+        } catch (err) {
+            // Handle the dynamic error message from the Backend
+            // Check both err.response.data.message AND err.response.data.data.message
+            // depending on how your ApiResponse wrapper is structured.
+            const errorMessage = err.response?.data?.data?.message
+                                 || err.response?.data?.message
+                                 || err.message
+                                 || 'An unexpected error occurred';
+
+            setError(errorMessage);
+        } finally {
+            setLoading(false);
+        }
+    };
 
     if (!isOpen) return null;
 
