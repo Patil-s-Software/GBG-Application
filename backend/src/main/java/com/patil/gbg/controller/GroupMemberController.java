@@ -33,7 +33,7 @@ public class GroupMemberController {
         // We wrap the result in your existing ApiResponse wrapper
         return new ResponseEntity<>(
                 new ApiResponse(
-                        String.format("%s %s Status : %s", result.getEmail(), result.getMessage(), result.getStatus()),
+                        String.format("%s %s", result.getEmail(), result.getMessage()),
                         true
                 ),
                 HttpStatus.OK
