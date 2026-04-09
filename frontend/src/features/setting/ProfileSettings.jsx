@@ -26,7 +26,7 @@ const ProfileSettings = ({ user }) => {
             return;
         }
 
-        if(number.maxLength !== 10 ){
+        if(number.length !== 10 && number.length !== 0) { // Allow empty (to remove number) or exactly 10 digits
             setStatus({ type: 'danger', message: 'Mobile Number should be 10 digits.' });
             return;
         }
