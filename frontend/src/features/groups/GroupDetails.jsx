@@ -28,9 +28,11 @@ const GroupDetails = () => {
     const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
 
     // ⭐ NEW STATES
-    const [error, setError] = useState(null);
-    const [success, setSuccess] = useState(null);
-
+    const [pageError, setPageError] = useState(null);
+    const [pageSuccess, setPageSuccess] = useState(null);
+    const [memberError, setMemberError] = useState(null);
+    const [memberSuccess, setMemberSuccess] = useState(null);
+    const [status, setStatus] = useState('');
     // Fetch Group
     useEffect(() => {
         const fetchGroup = async () => {
@@ -38,7 +40,7 @@ const GroupDetails = () => {
                 const data = await getGroupDetails(id);
                 setGroup(data);
             } catch (err) {
-                setError("Failed to load group details");
+                setPageError("Failed to load group details");
             } finally {
                 setLoading(false);
             }
@@ -55,8 +57,8 @@ const GroupDetails = () => {
 
     // Add Expense
     const handleAddExpense = async (expenseData) => {
-        setError(null);
-        setSuccess(null);
+        setPageError(null);
+        setPageSuccess(null);
 
         try {
             await createExpense(expenseData);
@@ -64,34 +66,31 @@ const GroupDetails = () => {
             const updatedGroup = await getGroupDetails(id);
             setGroup(updatedGroup);
 
-            setSuccess("Expense added successfully");
+            setPageSuccess("Expense added successfully");
             setIsExpenseModalOpen(false);
 
         } catch (err) {
             console.error(err);
-            setError(extractApiError(err, "Failed to save expense"));
+            setPageError(extractApiError(err, "Failed to save expense"));
         }
     };
 
     // Add Member
     const handleAddMember = async (email) => {
-        setError(null);
-        setSuccess(null);
+        setMemberError(null);
+        setMemberSuccess(null);
 
         try {
-            // Change [email] to just email
-            const data = await addMembersToGroup(id, email); 
-            
+            const data = await addMembersToGroup(id, email);
             const updatedGroupData = await getGroupDetails(id);
             setGroup(updatedGroupData);
 
-            // Access the message from your new GroupActionResponse DTO
-            setSuccess(data.message || "Action successful");
+            setMemberSuccess(data.message.email + data.message.message || "Member added successfully");
+            setStatus(data.message.status);
             return data;
         } catch (err) {
-            // The error will be caught here and re-thrown to handleAddSubmit
-            setError(extractApiError(err, "Failed to add member"));
-            throw err; 
+            setMemberError(extractApiError(err, "Failed to add member"));
+            throw err;
         }
     };
 
@@ -113,23 +112,23 @@ const GroupDetails = () => {
         <div className="container-fluid py-4">
 
             {/* ⭐ GLOBAL SUCCESS / ERROR ALERT */}
-            {success && (
+            {pageSuccess && (
                 <Alert
                     variant="success"
                     dismissible
-                    onClose={() => setSuccess(null)}
+                    onClose={() => setPageSuccess(null)}
                 >
-                    {success}
+                    {pageSuccess}
                 </Alert>
             )}
 
-            {error && (
+            {pageError && (
                 <Alert
                     variant="danger"
                     dismissible
-                    onClose={() => setError(null)}
+                    onClose={() => setPageError(null)}
                 >
-                    {error}
+                    {pageError}
                 </Alert>
             )}
 
@@ -143,9 +142,16 @@ const GroupDetails = () => {
 
             <MembersListModal
                 isOpen={isMembersModalOpen}
-                onClose={() => setIsMembersModalOpen(false)}
+                onClose={() => {
+                    setIsMembersModalOpen(false);
+                    setMemberError(null);
+                    setMemberSuccess(null);
+                }}
                 members={members}
                 onAddMember={handleAddMember}
+                success={memberSuccess}
+                error={memberError}
+                status={status}
             />
 
             {/* HEADER */}
@@ -202,8 +208,8 @@ const GroupDetails = () => {
 
             {/* ACTIONS */}
             <div className="d-flex gap-2 mb-4">
-                <Button variant="primary" onClick={() => setIsExpenseModalOpen(true)}>
-                    <i className="bi bi-plus-lg me-1"></i> Add Expense
+                <Button variant="primary" className='text-body-secondary' onClick={() => setIsExpenseModalOpen(true)}>
+                    <i className="bi bi-plus-lg me-1 text-body-secondary"></i> Add Expense
                 </Button>
                 <Button variant="secondary">
                     <i className="bi bi-cash-coin me-1"></i> Settle Up

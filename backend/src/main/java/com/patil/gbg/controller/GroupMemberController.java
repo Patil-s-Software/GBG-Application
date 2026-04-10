@@ -23,7 +23,7 @@ public class GroupMemberController {
     private GroupMemberService groupMemberService;
 
     @PostMapping("/group/{groupId}/members")
-    public ResponseEntity<ApiResponse> addUserInGroup(
+    public ResponseEntity<ApiResponse<GroupActionResponse>> addUserInGroup(
             @PathVariable UUID groupId,
             @RequestBody Map<String, String> payload) { // Changed to String
 
@@ -32,8 +32,8 @@ public class GroupMemberController {
 
         // We wrap the result in your existing ApiResponse wrapper
         return new ResponseEntity<>(
-                new ApiResponse(
-                        String.format("%s %s", result.getEmail(), result.getMessage()),
+                new ApiResponse<>(
+                        result,
                         true
                 ),
                 HttpStatus.OK
