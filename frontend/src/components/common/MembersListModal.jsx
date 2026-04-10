@@ -58,7 +58,19 @@ const MembersListModal = ({ isOpen, onClose, members, onAddMember }) => {
                             
                             {/* User Details */}
                             <div className="flex-grow-1">
-                                <h6 className="mb-0 fw-bold">{member.full_name}</h6>
+                                <h6 className="mb-0 fw-bold">
+                                    {member.full_name}
+                                    {/* Admin Badge */}
+                                    {member.admin && (
+    <span
+        className="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary text-white ms-2"
+        style={{ width: '28px', height: '28px', fontSize: '12px', fontWeight: '600' }}
+        title="Admin"
+    >
+        <i className="bi bi-shield-fill"></i>
+    </span>
+)}
+                                </h6>
                                 <small className="text-muted">{member.email || "No email visible"}</small>
                             </div>
 
