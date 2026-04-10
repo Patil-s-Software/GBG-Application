@@ -32,7 +32,7 @@ const GroupDetails = () => {
     const [pageSuccess, setPageSuccess] = useState(null);
     const [memberError, setMemberError] = useState(null);
     const [memberSuccess, setMemberSuccess] = useState(null);
-
+    const [status, setStatus] = useState('');
     // Fetch Group
     useEffect(() => {
         const fetchGroup = async () => {
@@ -85,7 +85,8 @@ const GroupDetails = () => {
             const updatedGroupData = await getGroupDetails(id);
             setGroup(updatedGroupData);
 
-            setMemberSuccess(data.message || "Member added successfully");
+            setMemberSuccess(data.message.email + data.message.message || "Member added successfully");
+            setStatus(data.message.status);
             return data;
         } catch (err) {
             setMemberError(extractApiError(err, "Failed to add member"));
@@ -150,6 +151,7 @@ const GroupDetails = () => {
                 onAddMember={handleAddMember}
                 success={memberSuccess}
                 error={memberError}
+                status={status}
             />
 
             {/* HEADER */}
