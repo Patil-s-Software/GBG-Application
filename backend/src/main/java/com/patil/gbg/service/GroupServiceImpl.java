@@ -164,11 +164,18 @@ public class GroupServiceImpl implements GroupService{
         response.setUserTotalBalance(myBalance != null ? myBalance : BigDecimal.ZERO);
 
         // 2. Fetch Members
+        Long adminId = group.getCreatedBy();
         List<UserDto> users = groupMemberRepository
                 .findUserIdsByGroupId(id)
                 .stream()
-                .map((uId) -> userRepository.getUserById(uId)) // Ensure this method exists or use findById
-                .map(ConvertDto::userToUserdto)
+                .map((uId) -> {
+                    User user = userRepository.getUserById(uId);
+                    UserDto userDto = ConvertDto.userToUserdto(user);
+                    if (user.getId().equals(adminId)) {
+                        userDto.setAdmin(true);
+                    }
+                    return userDto;
+                })
                 .toList();
 
         response.setMembers(users);
