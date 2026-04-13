@@ -16,6 +16,7 @@ import MembersListModal from '../../components/common/MembersListModal';
 // Utilities
 import { categoryNameConverter } from '../../util/categoryConverter';
 import { getAvatar } from '../../util/avatarHelper';
+import { ErrorEmpty } from '../../components/errorpages';
 
 const GroupDetails = () => {
     const { id } = useParams();
@@ -103,7 +104,7 @@ const GroupDetails = () => {
         );
 
     if (!group)
-        return <div className="text-center mt-5">Group not found</div>;
+        return <div className="text-center mt-5"><ErrorEmpty /></div>;
 
     const members = group?.members ?? [];
     const expenses = group?.expenses ?? [];

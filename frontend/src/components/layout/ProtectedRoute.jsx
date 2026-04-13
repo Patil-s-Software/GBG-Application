@@ -1,10 +1,19 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { ErrorSession } from '../errorpages';
 
 const ProtectedRoute = () => {
-    const { user } = useAuth();
+    const { user, loading, isSessionExpired } = useAuth();
 
-    // If no user/token found, redirect to Login
+    //  Prevent premature redirects while AuthContext is initially checking tokens
+    if (loading) {
+        return <div>Loading...</div>; // You can replace this with a spinner component later
+    }
+
+    // THE INTERCEPTOR: If session expired, show the error page inside the layout
+    if (isSessionExpired) {
+        return <ErrorSession />;
+    }
     if (!user) {
         return <Navigate to="/login" replace />;
     }
