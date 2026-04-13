@@ -10,7 +10,7 @@
 	</parent>
 	<groupId>com.patil</groupId>
 	<artifactId>gbg</artifactId>
-	<version>0.0.1-SNAPSHOT</version>
+	<version>1.0.0</version>
     <!-- Packaging type -->
     <packaging>jar</packaging>
 	<name>gbg</name>
