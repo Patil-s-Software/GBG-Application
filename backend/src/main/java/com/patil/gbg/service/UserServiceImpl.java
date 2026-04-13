@@ -58,7 +58,7 @@ public class UserServiceImpl implements UserService{
         if(userDto.getFull_name() != null && !userDto.getFull_name().isEmpty())
             user.setFull_name(userDto.getFull_name());
 
-        if(userDto.getMobile_number() != null)
+        if(userDto.getMobile_number() != null && !userDto.getMobile_number().isEmpty())
             user.setMobile_number(userDto.getMobile_number());
 
         return ConvertDto.userToUserdto(userRepository.save(user));
