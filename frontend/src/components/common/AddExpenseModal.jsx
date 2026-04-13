@@ -259,7 +259,14 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
                                     >
                                         <div className="d-flex align-items-center gap-2">
                                             <i className={`bi ${isSelected ? 'bi-check-circle-fill' : 'bi-circle'}`}></i>
-                                            <span className="fw-medium">{member.email === user?.email ? "You" : member.full_name.split(' ')[0]}</span>
+                                            <div className="d-flex align-items-center gap-2 px-2 py-1 rounded-pill bg-body-tertiary">
+                                                <span className="fw-medium">
+                                                    {member.full_name.split(' ')[0]}
+                                                </span>
+                                                <span className="small text-muted">
+                                                    {member.email}
+                                                </span>
+                                            </div>
                                         </div>
                                         {/* Show Calculated Amount in Equal Mode */}
                                         {isSelected && splitType === 'EQUAL' && amount && (
