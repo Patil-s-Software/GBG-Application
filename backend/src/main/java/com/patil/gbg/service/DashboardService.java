@@ -5,6 +5,8 @@ import com.patil.gbg.entities.*;
 import com.patil.gbg.enums.PaymentStatus;
 import com.patil.gbg.repository.*;
 import com.patil.gbg.util.LoggedInUserProvider;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -19,6 +21,8 @@ import java.util.stream.Collectors;
 @Service
 public class DashboardService {
 
+    private static final Logger logger = LoggerFactory.getLogger(DashboardService.class);
+
     @Autowired private SplitRepository splitRepository;
     @Autowired private GroupRepository groupRepository;
     @Autowired private GroupMemberRepository groupMemberRepository;
@@ -27,13 +31,21 @@ public class DashboardService {
     @Autowired private SettlementRepository settlementRepository;
     public DashboardResponse getDashboardSummary() {
         Long currentUserId = LoggedInUserProvider.getUserId();
+
+        logger.info("Generating Dashboard summary for userId={}", currentUserId);
+
         DashboardResponse response = new DashboardResponse();
 
         // -----------------------------
         // 1. CALCULATE GLOBAL BALANCE
         // -----------------------------
+
+        logger.debug("Fetching total balances for userId={}",currentUserId);
+
         BigDecimal totalOwe = splitRepository.getTotalIOwe(currentUserId);
         BigDecimal totalOwedToMe = splitRepository.getTotalOwedToMe(currentUserId);
+
+        logger.debug("Raw Balances -> totalOwe={}, totalOwedToMe={}", totalOwe, totalOwedToMe);
 
         totalOwe = totalOwe != null ? totalOwe : BigDecimal.ZERO;
         totalOwedToMe = totalOwedToMe != null ? totalOwedToMe : BigDecimal.ZERO;
@@ -48,6 +60,8 @@ public class DashboardService {
         // 2. GROUPS SUMMARY
         // -----------------------------
         List<Group> myGroups = groupRepository.findGroupsByUserId(currentUserId);
+
+        logger.info("User {} belongs to {} groups", currentUserId, myGroups.size());
 
         List<DashboardResponse.GroupSummary> groupSummaries = myGroups.stream().map(group -> {
             DashboardResponse.GroupSummary summary = new DashboardResponse.GroupSummary();
@@ -71,6 +85,9 @@ public class DashboardService {
 
         // A. Fetch & Map Expenses
         List<Expense> recentExpenses = expenseRepository.findRecentActivityForUser(currentUserId);
+
+        logger.debug("Fetched {} recent expenses", recentExpenses.size());
+
         for (Expense exp : recentExpenses) {
             DashboardResponse.ActivityLog log = new DashboardResponse.ActivityLog();
             log.setId(exp.getId());
@@ -87,6 +104,9 @@ public class DashboardService {
 
         // B. Fetch & Map Settlements
         List<Settlement> recentSettlements = settlementRepository.findRecentSettlementsForUser(currentUserId);
+
+        logger.debug("Fetched {} recent settlements", recentSettlements.size());
+
         for (Settlement set : recentSettlements) {
             DashboardResponse.ActivityLog log = getActivityLog(set);
             allActivities.add(log);
@@ -108,6 +128,8 @@ public class DashboardService {
         // -----------------------------
         // Now this returns ONLY active (unsettled) splits
         List<Split> allSplits = splitRepository.findAllSplitsInvolvingUser(currentUserId);
+
+        logger.debug("Processing {} splits fot debt calculation", allSplits.size());
 
         Map<Long, BigDecimal> friendBalances = new HashMap<>();
 
@@ -160,6 +182,9 @@ public class DashboardService {
         }
 
         response.setDebts(debts);
+
+        logger.info("Dashboard generated successfully for userId={}", currentUserId);
+
         return response;
     }
 
