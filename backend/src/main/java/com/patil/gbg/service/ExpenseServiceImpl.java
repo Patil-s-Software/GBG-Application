@@ -15,6 +15,8 @@ import com.patil.gbg.repository.GroupRepository;
 import com.patil.gbg.repository.UserRepository;
 import com.patil.gbg.util.ConvertDto;
 import jakarta.transaction.Transactional;
+import org.slf4j.LoggerFactory;
+import org.slf4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -24,6 +26,8 @@ import java.util.stream.Collectors;
 
 @Service
 public class ExpenseServiceImpl implements ExpenseService {
+
+    private static final Logger log = LoggerFactory.getLogger(ExpenseServiceImpl.class);
 
     @Autowired
     private GroupRepository groupRepository;
@@ -41,13 +45,24 @@ public class ExpenseServiceImpl implements ExpenseService {
     @Transactional
     public ExpenseResponse createExpense(ExpenseRequest expenseRequest) {
 
+        log.info("Creating expense groupId={} payerEmail={} amount={}",
+                expenseRequest.getGroupId(),
+                expenseRequest.getPayerEmail(),
+                expenseRequest.getAmount());
+
         // 1. Validate Group Existence
         Group group = groupRepository.findById(expenseRequest.getGroupId())
-                .orElseThrow(() -> new ResourceNotFoundException("Group", "Id", String.valueOf(expenseRequest.getGroupId())));
+                .orElseThrow(() -> {
+                    log.error("Group not found groupId={}", expenseRequest.getGroupId());
+                    return new ResourceNotFoundException("Group", "Id", String.valueOf(expenseRequest.getGroupId()));
+                });
 
         // 2. Fetch Payer (User who paid)
         User payer = userRepository.findByEmail(expenseRequest.getPayerEmail())
-                .orElseThrow(() -> new ResourceNotFoundException("User", "Email", expenseRequest.getPayerEmail()));
+                .orElseThrow(() -> {
+                    log.error("Payer not found payerId={}", expenseRequest.getPayerEmail());
+                    return new ResourceNotFoundException("User", "Email", expenseRequest.getPayerEmail());
+                });
 
         // 3. Extract Emails from Split List
         List<String> splitEmails = expenseRequest.getSplits()
@@ -60,6 +75,7 @@ public class ExpenseServiceImpl implements ExpenseService {
         List<User> splitUsers = userRepository.findByEmailIn(splitEmails);
 
         if (splitUsers.size() != splitEmails.size()) {
+            log.error("Some split user not found emails={}", splitEmails);
             throw new ResourceNotFoundException("One or more users in the split list not found", "Emails", "check list");
         }
 
@@ -77,6 +93,7 @@ public class ExpenseServiceImpl implements ExpenseService {
 
         // Compare DB Count with UNIQUE List Size
         if (validMemberCount != uniqueUserIdsToCheck.size()) {
+            log.error("User not part of group groupId={} userIds={}", group.getId(), idsToCheck);
             throw new RuntimeException("One or more users (including payer) are not members of this group");
         }
 
@@ -96,6 +113,7 @@ public class ExpenseServiceImpl implements ExpenseService {
             expense.setExpenseCategory(ExpenseCategory.valueOf(expenseRequest.getCategory().toUpperCase()));
         } catch (IllegalArgumentException e) {
             // Default or Error handling if category string is invalid
+            log.warn("Invalid category: {}", expenseRequest.getCategory());
             expense.setExpenseCategory(ExpenseCategory.OTHERS);
         }
 
@@ -124,6 +142,8 @@ public class ExpenseServiceImpl implements ExpenseService {
         // 9. Assign Splits to Expense
         expense.setSplits(splits);
 
+        log.info("Expense created expenseId={} groupId={}", expense.getId(), group.getId());
+
         // 10. Save (Cascade will save all Splits automatically)
         Expense savedExpense = expenseRepository.save(expense);
 
@@ -139,12 +159,18 @@ public class ExpenseServiceImpl implements ExpenseService {
 
     @Override
     public List<ExpenseResponse> getExpensesByGroup(UUID groupId) {
+
         // 1. Fetch Expenses (and Splits via Join Fetch)
+        log.info("Fetching expenses groupId={}", groupId);
+
         List<Expense> expenses = expenseRepository.findByGroupId(groupId);
 
         if (expenses.isEmpty()) {
+            log.warn("No expenses found groupId={}", groupId);
             return new ArrayList<>();
         }
+
+        log.debug("Total expenses found: {}", expenses.size());
 
         // 2. Collect ALL User IDs (Payers + Borrowers) to fetch names in bulk
         Set<Long> userIds = new HashSet<>();
