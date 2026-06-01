@@ -1,5 +1,6 @@
 package com.patil.gbg.dto;
 
+import jakarta.persistence.Column;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -17,6 +18,11 @@ public class ExpenseResponse {
     private String payerName; // "Alice" instead of ID 5
     private String payerEmail;
     private Date createdAt;
+    private Date updatedAt;
+    private String createrEmail;
+    private String updaterEmail;
+    private String createrName;
+    private String updaterName;
 
     // Nested List for details
     private List<SplitResponse> splits;

@@ -44,9 +44,9 @@ public class AuthController {
    @PostMapping("/register")
     public ResponseEntity<UserDto> createUser(@Valid @RequestBody RegisterDto registerDto){
 
-        if (!otpService.verifyRegistrationOtp(registerDto.getEmail(),registerDto.getOtp())) {
-            throw new OtpValidationException("Invalid Otp", registerDto.getOtp());
-        }
+//        if (!otpService.verifyRegistrationOtp(registerDto.getEmail(),registerDto.getOtp())) {
+//            throw new OtpValidationException("Invalid Otp", registerDto.getOtp());
+//        }
 
         UserDto createdUserDto=this.userService.createUser(registerDto);
 
