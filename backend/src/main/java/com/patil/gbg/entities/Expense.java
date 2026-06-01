@@ -47,6 +47,9 @@ public class Expense {
     @OneToMany(mappedBy = "expense", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Split> splits;
 
+    @Column(nullable = false)
+    private Long createdBy;
 
-
+    @Column(nullable = false)
+    private Long updatedBy;
 }

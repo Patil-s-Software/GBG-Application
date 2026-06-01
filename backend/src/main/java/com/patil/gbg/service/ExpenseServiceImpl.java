@@ -14,6 +14,7 @@ import com.patil.gbg.repository.GroupMemberRepository;
 import com.patil.gbg.repository.GroupRepository;
 import com.patil.gbg.repository.UserRepository;
 import com.patil.gbg.util.ConvertDto;
+import com.patil.gbg.util.LoggedInUserProvider;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -90,6 +91,8 @@ public class ExpenseServiceImpl implements ExpenseService {
         expense.setDescription(expenseRequest.getDescription());
         expense.setGroup_id(group.getId()); // Setting ID directly as per your Entity
         expense.setPayer_id(payer.getId()); // Setting ID directly as per your Entity
+        expense.setCreatedBy(LoggedInUserProvider.getUserId());
+        expense.setUpdatedBy(LoggedInUserProvider.getUserId());
 
         // Enum Conversion (String -> Enum)
         try {
@@ -169,6 +172,16 @@ public class ExpenseServiceImpl implements ExpenseService {
             dto.setAmount(e.getAmount());
             dto.setCategory(e.getExpenseCategory().name());
             dto.setCreatedAt(e.getCreated_at()); // Ensure conversion if needed
+            Long loggedUserId = LoggedInUserProvider.getUserId();
+            User user = userRepository
+                    .findById(LoggedInUserProvider
+                            .getUserId())
+                    .orElseThrow(() -> new ResourceNotFoundException("User","Id", loggedUserId));
+            dto.setCreaterEmail(user.getEmail());
+            dto.setUpdaterEmail(user.getEmail());
+            dto.setCreaterName(user.getFull_name());
+            dto.setUpdaterName(user.getFull_name());
+            dto.setUpdatedAt(user.getCreated_at());
 
             // Map Payer Details
             User payer = userMap.get(e.getPayer_id());
