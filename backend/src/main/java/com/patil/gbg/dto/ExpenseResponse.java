@@ -2,6 +2,7 @@ package com.patil.gbg.dto;
 
 import jakarta.persistence.Column;
 import lombok.Data;
+import lombok.ToString;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -10,6 +11,7 @@ import java.util.Date;
 import java.util.List;
 
 @Data
+@ToString
 public class ExpenseResponse {
     private Long id;
     private String description;

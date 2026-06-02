@@ -16,6 +16,7 @@ import com.patil.gbg.repository.UserRepository;
 import com.patil.gbg.util.ConvertDto;
 import com.patil.gbg.util.LoggedInUserProvider;
 import jakarta.transaction.Transactional;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -23,6 +24,7 @@ import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 public class ExpenseServiceImpl implements ExpenseService {
 
@@ -173,16 +175,17 @@ public class ExpenseServiceImpl implements ExpenseService {
             dto.setCategory(e.getExpenseCategory().name());
             dto.setCreatedAt(e.getCreated_at()); // Ensure conversion if needed
             Long loggedUserId = LoggedInUserProvider.getUserId();
-//            User user = userRepository
-//                    .findById(LoggedInUserProvider
-//                            .getUserId())
-//                    .orElseThrow(() -> new ResourceNotFoundException("User","Id", loggedUserId));
+            User user = userRepository
+                    .findById(LoggedInUserProvider
+                            .getUserId())
+                    .orElseThrow(() -> new ResourceNotFoundException("User","Id", loggedUserId));
             dto.setCreaterEmail("testemail@gmaill.com");
             dto.setUpdaterEmail("updatertestemail@gmaill.com");
             dto.setCreaterName("test creater");
             dto.setUpdaterName("test updater");
             dto.setUpdatedAt(e.getCreated_at());
 
+            log.info("Testing for Update {}", dto.toString());
             // Map Payer Details
             User payer = userMap.get(e.getPayer_id());
             if (payer != null) {
