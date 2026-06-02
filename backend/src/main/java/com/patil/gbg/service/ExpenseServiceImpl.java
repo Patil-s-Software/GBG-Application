@@ -173,15 +173,15 @@ public class ExpenseServiceImpl implements ExpenseService {
             dto.setCategory(e.getExpenseCategory().name());
             dto.setCreatedAt(e.getCreated_at()); // Ensure conversion if needed
             Long loggedUserId = LoggedInUserProvider.getUserId();
-            User user = userRepository
-                    .findById(LoggedInUserProvider
-                            .getUserId())
-                    .orElseThrow(() -> new ResourceNotFoundException("User","Id", loggedUserId));
-            dto.setCreaterEmail(user.getEmail());
-            dto.setUpdaterEmail(user.getEmail());
-            dto.setCreaterName(user.getFull_name());
-            dto.setUpdaterName(user.getFull_name());
-            dto.setUpdatedAt(user.getCreated_at());
+//            User user = userRepository
+//                    .findById(LoggedInUserProvider
+//                            .getUserId())
+//                    .orElseThrow(() -> new ResourceNotFoundException("User","Id", loggedUserId));
+            dto.setCreaterEmail("testemail@gmaill.com");
+            dto.setUpdaterEmail("updatertestemail@gmaill.com");
+            dto.setCreaterName("test creater");
+            dto.setUpdaterName("test updater");
+            dto.setUpdatedAt(e.getCreated_at());
 
             // Map Payer Details
             User payer = userMap.get(e.getPayer_id());
