@@ -1,0 +1,62 @@
+/* --- LIGHT MODE (Default) --- */
+:root {
+    /* Color Palette */
+    --bg-main: #f0f4f8;
+    --text-primary: #2d3748;
+    --text-secondary: #718096;
+    --text-muted: #a0aec0;
+    --accent-blue: #4299e1;
+    --accent-blue-dark: #2b6cb0;
+    --accent-blue-light: #63b3ed;
+    --error: #e53e3e;
+    --success: #38a169;
+
+    /* Glassmorphism Variables */
+    --glass-bg: rgba(255, 255, 255, 0.6);
+    --glass-border: rgba(255, 255, 255, 0.3);
+    --glass-blur: 16px;
+
+    /* Neumorphism Shadows (Light Mode) */
+    --neu-shadow-flat: 4px 4px 8px #d9dfe5, -4px -4px 8px #ffffff;
+    --neu-shadow-pressed: inset 4px 4px 8px #d9dfe5, inset -4px -4px 8px #ffffff;
+    --neu-shadow-active: inset 4px 4px 8px var(--accent-blue-dark), inset -4px -4px 8px var(--accent-blue-light);
+
+    /* Layout & Geometry (Stays the same across themes) */
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 20px;
+    --radius-pill: 50px;
+    --spacing-sm: 8px;
+    --spacing-md: 16px;
+    --spacing-lg: 24px;
+}
+
+/* --- DARK MODE OVERRIDES --- */
+[data-bs-theme="dark"] {
+    /* Deeper, more premium dark background */
+    --bg-main: #131722;         
+    --text-primary: #e2e8f0;    
+    --text-secondary: #a0aec0;
+    --text-muted: #4a5568;
+    
+    /* Vibrant but soft accent blues */
+    --accent-blue: #3182ce;
+    --accent-blue-dark: #2b6cb0;
+    --accent-blue-light: #63b3ed;
+
+    /* Dark Glassmorphism */
+    --glass-bg: rgba(19, 23, 34, 0.7); 
+    --glass-border: rgba(255, 255, 255, 0.05);
+
+    /* Refined Dark Neumorphism (Softer, less muddy) */
+    --neu-shadow-flat: 4px 4px 10px rgba(0, 0, 0, 0.6), -4px -4px 10px rgba(255, 255, 255, 0.03);
+    --neu-shadow-pressed: inset 4px 4px 8px rgba(0, 0, 0, 0.6), inset -2px -2px 6px rgba(255, 255, 255, 0.02);
+    --neu-shadow-active: inset 3px 3px 6px rgba(0, 0, 0, 0.4), inset -2px -2px 4px rgba(99, 179, 237, 0.1);
+}
+
+/* Apply base background and text color to the whole app */
+body {
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    transition: background-color 0.3s ease, color 0.3s ease; /* Smooth fade when toggling */
+}

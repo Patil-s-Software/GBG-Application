@@ -1,4 +1,6 @@
+// src/components/common/ui/Modal.jsx
 import React, { useEffect } from 'react';
+import './Modal.css'; // We will create this next
 
 const Modal = ({ isOpen, onClose, title, children }) => {
     // Close on ESC key
@@ -13,47 +15,30 @@ const Modal = ({ isOpen, onClose, title, children }) => {
     if (!isOpen) return null;
 
     return (
-        <>
-            {/* 1. The Backdrop (Dark overlay) */}
-            <div 
-                className="modal-backdrop fade show" 
-                style={{ zIndex: 1050 }}
-                onClick={onClose}
-            ></div>
-
-            {/* 2. The Modal Container */}
-            <div 
-                className="modal fade show d-block" 
-                tabIndex="-1" 
-                role="dialog" 
-                style={{ zIndex: 1055 }}
-                aria-modal="true"
-            >
-                <div className="modal-dialog modal-dialog-centered">
-                    {/* 'modal-content' automatically handles Light (White) vs Dark (Dark Grey) backgrounds */}
-                    <div className="modal-content shadow-lg">
-                        
-                        {/* Header */}
-                        <div className="modal-header border-bottom-0 pb-0">
-                            <h5 className="modal-title fw-bold">{title}</h5>
-                            <button 
-                                type="button" 
-                                className="btn-close" 
-                                aria-label="Close" 
-                                onClick={onClose}
-                            ></button>
-                        </div>
-
-                        {/* Body */}
-                        <div className="modal-body p-4">
-                            {children}
-                        </div>
-
-                        {/* Note: Footer is usually passed inside 'children' or we can add a prop for it */}
-                    </div>
+        <div className="neu-modal-overlay" onClick={onClose}>
+            {/* e.stopPropagation prevents clicks inside the modal from closing it */}
+            <div className="neu-modal-container" onClick={(e) => e.stopPropagation()}>
+                
+                {/* Header */}
+                <div className="neu-modal-header">
+                    <h3 className="neu-modal-title">{title}</h3>
+                    <button 
+                        type="button" 
+                        className="neu-close-btn" 
+                        aria-label="Close" 
+                        onClick={onClose}
+                    >
+                        ✕
+                    </button>
                 </div>
+
+                {/* Body */}
+                <div className="neu-modal-body">
+                    {children}
+                </div>
+                
             </div>
-        </>
+        </div>
     );
 };
 

@@ -1,0 +1,116 @@
+/* --- Smooth Horizontal Scroll --- */
+.scroll-container {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding-bottom: 8px;
+    -webkit-overflow-scrolling: touch;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+.hide-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+/* --- Category Pills --- */
+.neu-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border: none;
+    border-radius: var(--radius-pill);
+    background: var(--bg-main);
+    color: var(--text-secondary);
+    font-weight: 500;
+    white-space: nowrap;
+    box-shadow: var(--neu-shadow-flat);
+    transition: all 0.2s ease-in-out;
+    cursor: pointer;
+}
+
+.neu-pill:active {
+    box-shadow: var(--neu-shadow-pressed);
+}
+
+.neu-pill.active {
+    background: var(--accent-blue);
+    color: white;
+    box-shadow: var(--neu-shadow-active);
+}
+
+/* --- Split Toggles --- */
+.neu-toggle-group {
+    display: flex;
+    background: rgba(0, 0, 0, 0.05);
+    border-radius: var(--radius-md);
+    padding: 4px;
+}
+
+.neu-toggle-btn {
+    border: none;
+    background: transparent;
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.neu-toggle-btn.active {
+    background: var(--accent-blue);
+    color: #ffffff;
+    box-shadow: var(--neu-shadow-active);
+}
+
+/* --- Member Selection Cards --- */
+.neu-member-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    /* 1. Add the blur effect to individual cards */
+    background: var(--glass-bg);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border-radius: var(--radius-md);
+    padding: 12px;
+    border: 1px solid var(--glass-border);
+    transition: all 0.2s;
+    color: var(--text-primary);
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.02);
+}
+
+.neu-member-card.selected {
+    background: rgba(49, 130, 206, 0.2); /* Soft transparent blue */
+    border: 1px solid rgba(49, 130, 206, 0.4);
+    box-shadow: inset 2px 2px 8px rgba(0, 0, 0, 0.1);
+    width: 100%;
+}
+
+.checkbox-custom {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, 0.05);
+    box-shadow: inset 2px 2px 4px rgba(0,0,0,0.1), inset -2px -2px 4px rgba(255,255,255,0.7);
+    transition: all 0.2s;
+}
+
+.checkbox-custom.checked {
+    background: var(--accent-blue);
+    box-shadow: none;
+}
+
+.member-email-text {
+    font-size: 0.8rem;
+    font-weight: 500;
+    /* Use primary text color but drop opacity slightly so the name stands out more */
+    color: var(--text-primary); 
+    opacity: 0.85; 
+    letter-spacing: 0.2px;
+}

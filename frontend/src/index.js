@@ -7,6 +7,8 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import { ErrorBoundary } from 'react-error-boundary';
 import { Error500 } from './components/errorpages/'; // Re-use your 500 page as the fallback
 import { ThemeProvider } from './context/ThemeContext';
+import './assets/styles/global-ui.css';// Import the centralized design system
+
 const root = ReactDOM.createRoot(document.getElementById('root'));
 
 root.render(
