@@ -1,0 +1,100 @@
+/* src/components/common/ui/Modal.css */
+
+/* 1. The Backdrop (Dark frosted glass overlay) */
+.neu-modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(6px); /* Frosted glass effect */
+    -webkit-backdrop-filter: blur(6px);
+    z-index: 1050;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px; /* Prevents edge-touching on mobile */
+    animation: fadeIn 0.2s ease-out;
+}
+
+/* 2. The Modal Container */
+.neu-modal-container {
+    background: var(--bg-main);
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+    width: 100%;
+    max-width: 500px;
+    max-height: 90vh; /* Prevents it from growing taller than the screen */
+    display: flex;
+    flex-direction: column;
+    animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    overflow: hidden; /* Keeps child elements inside the border radius */
+}
+
+/* 3. Header */
+.neu-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 24px 24px 16px;
+}
+
+.neu-modal-title {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+/* 4. Custom Close Button */
+.neu-close-btn {
+    background: transparent;
+    border: none;
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: var(--text-secondary);
+    cursor: pointer;
+    transition: color 0.2s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px;
+}
+
+.neu-close-btn:hover {
+    color: var(--error); /* Turns red on hover */
+}
+
+/* 5. Body */
+.neu-modal-body {
+    padding: 0 10px 10px;
+    overflow-y: auto; /* Allows scrolling if content is too long */
+}
+
+/* Scrollbar styling for the modal body */
+.neu-modal-body::-webkit-scrollbar {
+    width: 6px;
+}
+.neu-modal-body::-webkit-scrollbar-thumb {
+    background-color: var(--text-muted);
+    border-radius: 10px;
+}
+
+/* --- Animations --- */
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes slideUp {
+    from { 
+        opacity: 0;
+        transform: translateY(20px) scale(0.98);
+    }
+    to { 
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
