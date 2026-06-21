@@ -1,0 +1,109 @@
+/* --- Settings Page Layout --- */
+.settings-container {
+    max-width: 1000px;
+    margin: 0 auto;
+}
+
+/* Nav Wrapper: Vertical frosted glass on Desktop */
+.settings-nav-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: var(--glass-bg);
+    backdrop-filter: blur(var(--glass-blur));
+    -webkit-backdrop-filter: blur(var(--glass-blur));
+    border: 1px solid var(--glass-border);
+    border-radius: var(--radius-lg);
+    padding: 16px;
+    box-shadow: 0 4px 30px rgba(0, 0, 0, 0.05);
+    position: sticky;
+    top: 80px; /* Offset for top navbar */
+}
+
+/* Base Tab Styling */
+.settings-nav-item {
+    display: flex;
+    align-items: center;
+    background: transparent;
+    border: none;
+    padding: 14px 20px;
+    border-radius: var(--radius-md);
+    color: var(--text-secondary);
+    transition: all 0.3s cubic-bezier(0.25, 1, 0.5, 1);
+    text-align: left;
+    cursor: pointer;
+}
+
+.settings-nav-item .nav-icon {
+    font-size: 1.2rem;
+    margin-right: 14px;
+    transition: transform 0.3s ease;
+}
+
+/* Hover State */
+.settings-nav-item:hover {
+    color: var(--text-primary);
+    background: rgba(160, 174, 192, 0.05);
+}
+
+.settings-nav-item:hover .nav-icon {
+    transform: scale(1.1);
+}
+
+/* Active State: Pressed Neumorphic Indent */
+.settings-nav-item.active {
+    background: var(--bg-main);
+    color: var(--accent-blue);
+    box-shadow: var(--neu-shadow-pressed);
+}
+
+.settings-nav-item.active .nav-icon {
+    color: var(--accent-blue);
+}
+
+/* Content Area Animation */
+.settings-content-card {
+    animation: fadeIn 0.3s ease-out forwards;
+}
+
+/* =========================================
+   --- MOBILE RESPONSIVE OVERRIDES ---
+   ========================================= */
+@media (max-width: 767px) {
+    .settings-nav-wrapper {
+        /* Switch from column to a horizontally scrolling row */
+        flex-direction: row;
+        overflow-x: auto;
+        padding: 10px;
+        border-radius: var(--radius-md);
+        
+        /* Hide scrollbars for a clean iOS/Android app feel */
+        -ms-overflow-style: none;  /* IE and Edge */
+        scrollbar-width: none;  /* Firefox */
+    }
+
+    .settings-nav-wrapper::-webkit-scrollbar {
+        display: none; /* Chrome, Safari, Opera */
+    }
+
+    .settings-nav-item {
+        /* Force tabs onto one line and adjust padding */
+        white-space: nowrap;
+        padding: 10px 16px;
+        flex: 0 0 auto; /* Prevent tabs from shrinking */
+    }
+    
+    .settings-nav-item .nav-icon {
+        margin-right: 8px;
+    }
+
+    /* On mobile, remove the heavy glass background from the content wrapper 
+       so the inner forms (Profile, Security) look flush and clean */
+    .bg-md-glass {
+        background: transparent !important;
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+        box-shadow: none !important;
+        border: none !important;
+    }
+}

@@ -9,6 +9,25 @@ import { Error500 } from './components/errorpages/'; // Re-use your 500 page as 
 import { ThemeProvider } from './context/ThemeContext';
 import './assets/styles/global-ui.css';// Import the centralized design system
 
+// =================================================================
+// CAPACITOR SAFE-AREA INJECTION
+// Forces Android/iOS to respect system navigation and notches
+// =================================================================
+const setupViewport = () => {
+    let meta = document.querySelector('meta[name=viewport]');
+    if (!meta) {
+        meta = document.createElement('meta');
+        meta.name = 'viewport';
+        document.head.appendChild(meta);
+    }
+    // The "viewport-fit=cover" is the magic keyword for native mobile
+    meta.content = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover';
+};
+
+// Run the injection immediately before rendering the app
+setupViewport();
+// =================================================================
+
 const root = ReactDOM.createRoot(document.getElementById('root'));
 
 root.render(
@@ -20,6 +39,7 @@ root.render(
     </ThemeProvider>
   </React.StrictMode>
 );
+
 // If you want to start measuring performance in your app, pass a function
 // to log results (for example: reportWebVitals(console.log))
 // or send to an analytics endpoint. Learn more: https://bit.ly/CRA-vitals

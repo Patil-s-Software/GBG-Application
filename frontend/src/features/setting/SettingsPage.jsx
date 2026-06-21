@@ -2,56 +2,67 @@ import React, { useState } from 'react';
 import ProfileSettings from './ProfileSettings';
 import PreferencesSettings from './PreferencesSettings';
 import SecuritySettings from './SecuritySettings';
-import { useAuth } from '../../context/AuthContext'; // Assuming you have this
+import { useAuth } from '../../context/AuthContext';
+import GlassCard from '../../components/common/Modal/GlassCard'; 
+import NeuButton from '../../components/common/Modal/NeuButton'; 
+import './SettingsPage.css'; // The new CSS file!
 
 const SettingsPage = () => {
     const { user, logout } = useAuth();
     const [activeTab, setActiveTab] = useState('profile');
 
+    // Array to cleanly map out our navigation tabs
+    const tabs = [
+        { id: 'profile', icon: 'bi-person', label: 'Profile' },
+        { id: 'preferences', icon: 'bi-sliders', label: 'Preferences' },
+        { id: 'security', icon: 'bi-shield-lock', label: 'Security' }
+    ];
+
     return (
-        <div className="container py-4 animate-fade-in" style={{ maxWidth: '800px' }}>
+        <div className="settings-container animate-fade-in py-2">
+            
+            {/* Header Section */}
             <div className="d-flex justify-content-between align-items-center mb-4">
                 <div>
                     <h2 className="fw-bold text-body-emphasis mb-1">Settings</h2>
-                    <p className="text-body-secondary">Manage your account and preferences</p>
+                    <p className="text-secondary small mb-0">Manage your account and preferences</p>
                 </div>
-                <button onClick={logout} className="btn btn-outline-danger btn-sm">
-                    <i className="bi bi-box-arrow-right me-2"></i>Logout
-                </button>
+                {/* Upgraded Logout Button to use our new Neumorphic engine */}
+                <NeuButton className="text-danger" onClick={logout}>
+                    <i className="bi bi-box-arrow-right"></i>
+                    {/* Hide the text on very small screens to save space */}
+                    <span className="d-none d-sm-inline ms-2">Logout</span>
+                </NeuButton>
             </div>
 
             <div className="row g-4">
-                {/* Sidebar Navigation (Desktop) / Top Nav (Mobile) */}
-                <div className="col-md-3">
-                    <div className="list-group sticky-top" style={{ top: '20px' }}>
-                        <button 
-                            className={`list-group-item list-group-item-action border-0 rounded mb-1 ${activeTab === 'profile' ? 'active fw-bold' : 'bg-transparent text-body-secondary'}`}
-                            onClick={() => setActiveTab('profile')}
-                        >
-                            <i className="bi bi-person me-2"></i> Profile
-                        </button>
-                        <button 
-                            className={`list-group-item list-group-item-action border-0 rounded mb-1 ${activeTab === 'preferences' ? 'active fw-bold' : 'bg-transparent text-body-secondary'}`}
-                            onClick={() => setActiveTab('preferences')}
-                        >
-                            <i className="bi bi-sliders me-2"></i> Preferences
-                        </button>
-                        <button 
-                            className={`list-group-item list-group-item-action border-0 rounded mb-1 ${activeTab === 'security' ? 'active fw-bold' : 'bg-transparent text-body-secondary'}`}
-                            onClick={() => setActiveTab('security')}
-                        >
-                            <i className="bi bi-shield-lock me-2"></i> Security
-                        </button>
+                {/* Navigation Sidebar (Desktop) / Horizontal Scroll (Mobile) */}
+                <div className="col-md-4 col-lg-3">
+                    <div className="settings-nav-wrapper">
+                        {tabs.map(tab => (
+                            <button 
+                                key={tab.id}
+                                className={`settings-nav-item ${activeTab === tab.id ? 'active' : ''}`}
+                                onClick={() => setActiveTab(tab.id)}
+                            >
+                                <i className={`bi ${tab.icon} nav-icon`}></i>
+                                <span className="fw-semibold">{tab.label}</span>
+                            </button>
+                        ))}
                     </div>
                 </div>
 
                 {/* Main Content Area */}
-                <div className="col-md-9">
-                    {activeTab === 'profile' && <ProfileSettings user={user} />}
-                    {activeTab === 'preferences' && <PreferencesSettings />}
-                    {activeTab === 'security' && <SecuritySettings />}
+                <div className="col-md-8 col-lg-9">
+                    {/* Wrapped the content in our GlassCard for unified styling */}
+                    <GlassCard className="settings-content-card p-0 p-md-4 border-0 bg-transparent bg-md-glass">
+                        {activeTab === 'profile' && <ProfileSettings user={user} />}
+                        {activeTab === 'preferences' && <PreferencesSettings />}
+                        {activeTab === 'security' && <SecuritySettings />}
+                    </GlassCard>
                 </div>
             </div>
+            
         </div>
     );
 };

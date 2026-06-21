@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import Modal from './Modal'; // The reusable modal we made earlier
-import InputField from './InputField';
-import Button from './Button';
+import Modal from '../common/Modal'; // Your new animated modal
+import NeuInput from '../common/Modal/NeuInput'; // The Neumorphic input
+import NeuButton from '../common/Modal/NeuButton'; // The high-tech button
+import './CreateGroupModal.css'; // We will create this next
 
 const CreateGroupModal = ({ isOpen, onClose, onSubmit }) => {
     const [formData, setFormData] = useState({
@@ -21,69 +22,70 @@ const CreateGroupModal = ({ isOpen, onClose, onSubmit }) => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         setLoading(true);
-        // Simulate API delay or call actual API
+        // Simulate API delay so the high-tech animation has time to play
         await onSubmit(formData);
         setLoading(false);
         onClose();
-        // Reset form
         setFormData({ groupName: '', groupDescription: '', groupCategory: 'Trip' });
     };
 
     return (
         <Modal isOpen={isOpen} onClose={onClose} title="Create New Group">
-            <form onSubmit={handleSubmit}>
+            {/* Removed Bootstrap margins in favor of a clean flex-column with gaps */}
+            <form onSubmit={handleSubmit} className="d-flex flex-column gap-4 p-0">
                 
                 {/* 1. Group Name */}
-                <div className="mb-3">
-                    <InputField 
-                        label="Group Name" 
-                        placeholder="e.g., Manali Summer 2026" 
-                        value={formData.groupName}
-                        onChange={(e) => setFormData({ ...formData, groupName: e.target.value })}
-                        required
-                    />
+                <NeuInput 
+                    label="GROUP NAME" 
+                    placeholder="e.g., Manali Summer" 
+                    value={formData.groupName}
+                    onChange={(e) => setFormData({ ...formData, groupName: e.target.value })}
+                    required
+                />
+
+                {/* 2. Description (Custom styled text-area to match NeuInput) */}
+                <div className="d-flex flex-column gap-2">
+                    <label className="text-uppercase text-secondary small fw-bold" style={{ letterSpacing: '0.5px' }}>
+                        Description
+                    </label>
+                    <div className="neu-input-container">
+                        <textarea 
+                            className="neu-input-field" 
+                            rows="2"
+                            placeholder="What's this group for?"
+                            value={formData.groupDescription}
+                            onChange={(e) => setFormData({ ...formData, groupDescription: e.target.value })}
+                            style={{ resize: 'none' }}
+                            required
+                        />
+                    </div>
                 </div>
 
-                {/* 2. Description */}
-                <div className="mb-3">
-                    <label className="form-label">Description</label>
-                    <textarea 
-                        className="form-control" // Bootstrap class handles dark mode automatically
-                        rows="2"
-                        placeholder="What's this group for?"
-                        value={formData.groupDescription}
-                        onChange={(e) => setFormData({ ...formData, groupDescription: e.target.value })}
-                        style={{ resize: 'none' }}
-                        required
-                    />
-                </div>
-
-                {/* 3. Category Selection (Visual Chips) */}
-                <div className="mb-4">
-                    <label className="form-label mb-2">Group Type</label>
-                    <div className="d-flex gap-2 w-100">
+                {/* 3. Category Selection Chips */}
+                <div className="d-flex flex-column gap-2">
+                    <label className="text-uppercase text-secondary small fw-bold" style={{ letterSpacing: '0.5px' }}>
+                        Group Type
+                    </label>
+                    <div className="category-chip-container">
                         {categories.map((cat) => (
                             <button
                                 key={cat.id}
                                 type="button"
                                 onClick={() => setFormData({ ...formData, groupCategory: cat.id })}
-                                className={`btn flex-fill d-flex align-items-center justify-content-center gap-1 
-                                    ${formData.groupCategory === cat.id 
-                                        ? 'btn-primary-subtle border-primary text-primary-emphasis' // Selected state (Adaptive)
-                                        : 'btn-outline-secondary text-body' // Unselected state (Adaptive)
-                                    }`}
+                                className={`category-chip ${formData.groupCategory === cat.id ? 'active' : ''}`}
                             >
-                                <span>{cat.icon}</span> 
-                                <span className="small fw-medium">{cat.label}</span>
+                                <span className="fs-5">{cat.icon}</span> 
+                                <span className="small fw-semibold">{cat.label}</span>
                             </button>
                         ))}
                     </div>
                 </div>
 
                 {/* Footer Buttons */}
-                <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
-                    <Button variant="secondary" onClick={onClose}>Cancel</Button>
-                    <Button type="submit" className="bg-secondary" isLoading={loading}>Create Group</Button>
+                {/* Added mt-2 to give it breathing room from the category chips */}
+                <div className="d-flex justify-content-end gap-3 mt-2 pt-2">
+                    <NeuButton variant="default" onClick={onClose}>Cancel</NeuButton>
+                    <NeuButton type="submit" variant="primary" isLoading={loading}>Create Group</NeuButton>
                 </div>
             </form>
         </Modal>
