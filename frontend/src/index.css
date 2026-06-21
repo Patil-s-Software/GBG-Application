@@ -11,3 +11,10 @@ code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
 }
+/* --- Global Mobile Navigation Clearance --- */
+@media (max-width: 991px) {
+    body, #root {
+        /* Forces the entire HTML document to have blank space at the bottom */
+        padding-bottom: calc(30px + env(safe-area-inset-bottom)) !important;
+    }
+}

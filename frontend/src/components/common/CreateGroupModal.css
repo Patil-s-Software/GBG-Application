@@ -1,0 +1,50 @@
+/* --- Category Selection Chips --- */
+.category-chip-container {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap; /* THIS is what fixes the mobile overflow */
+    width: 100%;
+}
+
+.category-chip {
+    /* Auto-sizes to 4 in a row on desktop, 2 in a row on mobile */
+    flex: 1 1 calc(25% - 12px); 
+    min-width: 80px; 
+    
+    background: var(--bg-main);
+    border: none;
+    border-radius: var(--radius-md);
+    padding: 12px 8px;
+    
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    
+    color: var(--text-secondary);
+    box-shadow: var(--neu-shadow-flat); /* Physical raised shadow */
+    transition: all 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+    cursor: pointer;
+}
+
+/* Pressed state for non-selected chips */
+.category-chip:active {
+    box-shadow: var(--neu-shadow-pressed);
+    transform: scale(0.98);
+}
+
+/* Active (Selected) State */
+.category-chip.active {
+    background: var(--accent-blue);
+    color: white;
+    box-shadow: var(--neu-shadow-active); /* Indented glowing shadow */
+}
+
+/* Ensure mobile strictly uses the 2x2 grid to prevent horizontal scrolling */
+@media (max-width: 576px) {
+    .category-chip {
+        flex: 1 1 calc(50% - 12px);
+        padding: 10px 4px;
+    }
+}
