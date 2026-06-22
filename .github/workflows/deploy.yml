@@ -102,3 +102,121 @@ jobs:
           aws cloudfront create-invalidation \
             --distribution-id ${{ secrets.CLOUDFRONT_ID }} \
             --paths "/*"
+
+  # =========================
+  # MOBILE APK DEPLOY (Cloudflare Pages with Auto-Versioning)
+  # =========================
+  deploy-mobile-updates:
+    name: Build APK and Push to Cloudflare
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2 # Required to detect what files changed in the last commit
+
+      # 1. Check if any files in the frontend directory changed
+      - name: Check for Frontend Changes
+        id: change-check
+        run: |
+          if git diff --name-only HEAD^ HEAD | grep -q "^frontend/"; then
+            echo "frontend_changed=true" >> $GITHUB_OUTPUT
+            echo "Detected changes in frontend directory. Bumping version..."
+          else
+            echo "frontend_changed=false" >> $GITHUB_OUTPUT
+            echo "No changes in frontend. Keeping current live version."
+          fi
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Setup Java (Required for Android Build)
+        uses: actions/setup-java@v3
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      # 2. Dynamically calculate the next version number
+      - name: Calculate Dynamic Version
+        id: versioning
+        run: |
+          # Fetch the live production version from Cloudflare safely
+          LIVE_VERSION=$(curl -s https://gbg-updates.pages.dev/version.json | jq -r '.latestVersion' || echo "1.0.0")
+          
+          # Fallback if file doesn't exist yet or is empty
+          if [ "$LIVE_VERSION" == "null" ] || [ -z "$LIVE_VERSION" ]; then
+            LIVE_VERSION="1.0.0"
+          fi
+          
+          if [ "${{ steps.change-check.outputs.frontend_changed }}" == "true" ]; then
+            # Split version string into major, minor, patch array
+            IFS='.' read -r -a version_parts <<< "$LIVE_VERSION"
+            major=${version_parts[0]}
+            minor=${version_parts[1]}
+            patch=${version_parts[2]}
+          
+            # Increment patch version by 1
+            new_patch=$((patch + 1))
+            NEW_VERSION="$major.$minor.$new_patch"
+          else
+            # Keep version identical if no frontend modifications occurred
+            NEW_VERSION="$LIVE_VERSION"
+          fi
+          
+          echo "final_version=$NEW_VERSION" >> $GITHUB_OUTPUT
+          echo "Target Version for this build: $NEW_VERSION"
+
+      # 3. Inject the dynamic version directly into the Android build parameters
+      - name: Inject Version into Android Settings
+        run: |
+          GRADLE_FILE="frontend/android/app/build.gradle"
+          if [ -f "$GRADLE_FILE" ]; then
+            # Inject dynamic versionName and versionCode matching the GitHub run count
+            sed -i "s/versionName \".*\"/versionName \"${{ steps.versioning.outputs.final_version }}\"/g" $GRADLE_FILE
+            sed -i "s/versionCode .*/versionCode ${{ github.run_number }}/g" $GRADLE_FILE
+            echo "Successfully patched build.gradle with Version: ${{ steps.versioning.outputs.final_version }}"
+          fi
+
+      - name: Install Frontend Dependencies
+        run: |
+          cd frontend
+          npm install
+
+      - name: Sync Capacitor Android
+        run: |
+          cd frontend
+          npx cap sync android
+
+      - name: Build Debug APK
+        run: |
+          cd frontend/android
+          ./gradlew assembleDebug 
+
+      # 4. Prepare artifacts with the exact calculated version schema
+      - name: Prepare Cloudflare Artifacts Folder
+        run: |
+          mkdir -p cloudflare-dist/downloads
+          
+          # Copy the compiled APK file
+          cp frontend/android/app/build/outputs/apk/debug/app-debug.apk cloudflare-dist/downloads/app-gbg-latest.apk
+          
+          # Create the fresh version manifest matching the live configuration
+          cat <<EOF > cloudflare-dist/version.json
+          {
+            "latestVersion": "${{ steps.versioning.outputs.final_version }}",
+            "downloadUrl": "https://gbg-updates.pages.dev/downloads/app-gbg-latest.apk",
+            "releaseNotes": "Automated build version ${{ steps.versioning.outputs.final_version }} containing the latest optimizations."
+          }
+          EOF
+
+      - name: Deploy OTA Updates to Cloudflare Pages
+        uses: cloudflare/pages-action@v1
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          projectName: 'gbg-updates'
+          directory: 'cloudflare-dist'
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
