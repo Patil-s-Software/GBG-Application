@@ -221,3 +221,4 @@ jobs:
           projectName: 'gbg-updates'
           directory: 'cloudflare-dist'
           gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+
