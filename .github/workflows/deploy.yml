@@ -194,6 +194,7 @@ jobs:
       - name: Build Debug APK
         run: |
           cd frontend/android
+          chmod +x ./gradlew      # <--- ADD THIS LINE
           ./gradlew assembleDebug 
 
       # 4. Prepare artifacts with the exact calculated version schema
