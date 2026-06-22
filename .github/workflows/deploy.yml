@@ -18,7 +18,6 @@ jobs:
     runs-on: ubuntu-latest
     environment: gbg-secret-for-aws
 
-
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v3
@@ -180,10 +179,12 @@ jobs:
             echo "Successfully patched build.gradle with Version: ${{ steps.versioning.outputs.final_version }}"
           fi
 
-      - name: Install Frontend Dependencies
+      # FIXED: Indentation corrected here
+      - name: Install Frontend Dependencies and Build
         run: |
           cd frontend
           npm install
+          npm run build 
 
       - name: Sync Capacitor Android
         run: |
