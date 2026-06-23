@@ -183,10 +183,13 @@ jobs:
             npx cap sync android
 
         - name: Build Debug APK
-          run: |
-            cd android
-            chmod +x gradlew
-            ./gradlew assembleDebug 
+        run: |
+          cd android
+          # Strip out any hidden Windows carriage returns (\r)
+          sed -i 's/\r$//' gradlew
+          # Force execute permissions
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
         # 4. Prepare artifacts with the exact calculated version schema
         - name: Prepare Cloudflare Artifacts Folder
