@@ -109,8 +109,7 @@ jobs:
   deploy-mobile-updates:
     name: Build APK and Push to Cloudflare
     runs-on: ubuntu-latest
-    
-    # ADD THESE TWO LINES HERE:
+
     permissions:
       deployments: write
       contents: read
@@ -120,7 +119,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           fetch-depth: 2
-          
+
       # 1. Check if any files changed in the frontend context
       - name: Check for Frontend Changes
         id: change-check
@@ -179,24 +178,29 @@ jobs:
             echo "Successfully patched build.gradle with Version: ${{ steps.versioning.outputs.final_version }}"
           fi
 
-      # FIXED: Explicitly scoped to run inside the frontend subfolder
       - name: Install Frontend Dependencies and Build
         working-directory: frontend
         run: |
           npm install
           npm run build 
 
-      # FIXED: Explicitly scoped to run inside the frontend subfolder
       - name: Sync Capacitor Android
         working-directory: frontend
         run: |
           npx cap sync android
 
-      # FIXED: Absolute folder handling + line ending scrubbing + shell bypass execution
+      # FIXED: Embedded persistent keystore generation to guarantee identical build signatures
       - name: Build Debug APK
         working-directory: frontend/android
         run: |
           sed -i 's/\r$//' gradlew
+          
+          # Dynamically provision a standard, reproducible signing identity inside the workspace
+          if [ ! -f "app/debug.keystore" ]; then
+            echo "Generating consistent cryptographic key signature for in-app overrides..."
+            keytool -genkey -v -keystore app/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=GBG, OU=Mobile, O=GBG, L=Pune, S=MH, C=IN"
+          fi
+          
           sh gradlew assembleDebug
 
       # 4. Prepare artifacts with the exact calculated version schema

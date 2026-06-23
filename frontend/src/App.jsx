@@ -21,7 +21,7 @@ import SettingsPage from './features/setting/SettingsPage';
 
 // Import the Updater Components
 import UpdateChecker from './android/UpdateChecker'; 
-import UpdateRibbon from './android/UpdateRibbon'; 
+import UpdateRibbon from './android/UpdateModal'; 
 
 import 'bootstrap/dist/css/bootstrap.min.css'; 
 import 'bootstrap-icons/font/bootstrap-icons.css';
