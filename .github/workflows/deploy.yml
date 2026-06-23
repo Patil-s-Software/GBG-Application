@@ -109,13 +109,18 @@ jobs:
   deploy-mobile-updates:
     name: Build APK and Push to Cloudflare
     runs-on: ubuntu-latest
+    
+    # ADD THESE TWO LINES HERE:
+    permissions:
+      deployments: write
+      contents: read
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 2
-
+          
       # 1. Check if any files changed in the frontend context
       - name: Check for Frontend Changes
         id: change-check
