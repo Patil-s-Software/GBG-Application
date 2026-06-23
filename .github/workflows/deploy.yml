@@ -116,16 +116,16 @@ jobs:
         with:
           fetch-depth: 2
 
-      # 1. Check if any files in this directory changed
+      # 1. Check if any files changed in the frontend context
       - name: Check for Frontend Changes
         id: change-check
         run: |
-          if git diff --name-only HEAD^ HEAD | grep -q "^src/"; then
+          if git diff --name-only HEAD^ HEAD | grep -q "^frontend/"; then
             echo "frontend_changed=true" >> $GITHUB_OUTPUT
-            echo "Detected changes in src directory. Bumping version..."
+            echo "Detected changes in frontend directory. Bumping version..."
           else
             echo "frontend_changed=false" >> $GITHUB_OUTPUT
-            echo "No changes in src. Keeping current live version."
+            echo "No changes in frontend. Keeping current live version."
           fi
 
       - name: Setup Node
@@ -167,26 +167,30 @@ jobs:
       # 3. Inject the dynamic version directly into the Android build parameters
       - name: Inject Version into Android Settings
         run: |
-          GRADLE_FILE="android/app/build.gradle"
+          GRADLE_FILE="frontend/android/app/build.gradle"
           if [ -f "$GRADLE_FILE" ]; then
             sed -i "s/versionName \".*\"/versionName \"${{ steps.versioning.outputs.final_version }}\"/g" $GRADLE_FILE
             sed -i "s/versionCode .*/versionCode ${{ github.run_number }}/g" $GRADLE_FILE
             echo "Successfully patched build.gradle with Version: ${{ steps.versioning.outputs.final_version }}"
           fi
 
+      # FIXED: Explicitly scoped to run inside the frontend subfolder
       - name: Install Frontend Dependencies and Build
+        working-directory: frontend
         run: |
           npm install
           npm run build 
 
+      # FIXED: Explicitly scoped to run inside the frontend subfolder
       - name: Sync Capacitor Android
+        working-directory: frontend
         run: |
           npx cap sync android
 
-      # FIXED: Perfectly realigned syntax indentation and implemented direct shell execution
+      # FIXED: Absolute folder handling + line ending scrubbing + shell bypass execution
       - name: Build Debug APK
+        working-directory: frontend/android
         run: |
-          cd android
           sed -i 's/\r$//' gradlew
           sh gradlew assembleDebug
 
@@ -195,8 +199,8 @@ jobs:
         run: |
           mkdir -p cloudflare-dist/downloads
           
-          # Copy the compiled APK file
-          cp android/app/build/outputs/apk/debug/app-debug.apk cloudflare-dist/downloads/app-gbg-latest.apk
+          # Copy the compiled APK file using the true global paths
+          cp frontend/android/app/build/outputs/apk/debug/app-debug.apk cloudflare-dist/downloads/app-gbg-latest.apk
           
           # Create the fresh version manifest matching the live configuration
           cat <<EOF > cloudflare-dist/version.json
