@@ -6,6 +6,10 @@ import { App as CapacitorApp } from '@capacitor/app';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 
+// FIXED: Integrated the correct Named Context Providers and Components
+import { UpdateProvider } from './android/UpdateChecker'; 
+import { UpdateModal } from './android/UpdateModal'; 
+
 // Layout & UI
 import Layout from './components/layout/Layout';
 import { Error403, Error404, Error500, ErrorNoInternet } from './components/errorpages';
@@ -18,10 +22,6 @@ import ProtectedRoute from './components/layout/ProtectedRoute';
 import GroupList from './components/common/GroupList';
 import GroupDetails from './features/groups/GroupDetails';
 import SettingsPage from './features/setting/SettingsPage';
-
-// Import the Updater Components
-import UpdateChecker from './android/UpdateChecker'; 
-import UpdateRibbon from './android/UpdateModal'; 
 
 import 'bootstrap/dist/css/bootstrap.min.css'; 
 import 'bootstrap-icons/font/bootstrap-icons.css';
@@ -64,7 +64,6 @@ const NativeAppBridge = () => {
 function App() {
   // Initialize states
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
-  const [activeUpdate, setActiveUpdate] = useState(null); // <-- NEW STATE FOR UPDATE UI
 
   useEffect(() => {
     const handleOffline = () => setIsOffline(true);
@@ -86,64 +85,56 @@ function App() {
 
   return (
     <>
-      {/* THE OVERLAY: Blocks interactions but keeps the app mounted underneath.
-        This prevents data loss if the network drops while filling a form.
-      */}
+      {/* THE OVERLAY: Blocks interactions but keeps the app mounted underneath. */}
       {isOffline && (
         <div style={{ position: 'fixed', top: 0, left: 0, width: '100%', height: '100%', zIndex: 99999, backgroundColor: 'white' }}>
           <ErrorNoInternet onRetry={() => setIsOffline(!navigator.onLine)} />
         </div>
       )}
 
-      {/* THE APP: Router handles everything else */}
-      <BrowserRouter>
-        {/* Inject Hardware and OTA logic inside the router context */}
-        <NativeAppBridge />
-        
-        {/* Silently checks for updates and sets state if found */}
-        <UpdateChecker onUpdateFound={setActiveUpdate} /> 
-
-        <AuthProvider>
+      {/* THE APP: Wrap the entire operational core inside the Update context engine */}
+      <UpdateProvider>
+        <BrowserRouter>
+          {/* Inject Hardware logic inside the router context */}
+          <NativeAppBridge />
           
-          {/* Global Update Ribbon - Only renders when activeUpdate has data */}
-          <UpdateRibbon 
-             latestVersion={activeUpdate?.latestVersion}
-             downloadUrl={activeUpdate?.downloadUrl}
-             releaseNotes={activeUpdate?.releaseNotes}
-             onUpdateHandled={() => setActiveUpdate(null)} // Hides ribbon after clicking update
-          />
+          <AuthProvider>
+            
+            {/* The full-screen native modal overlay wrapper */}
+            <UpdateModal />
 
-          <Routes>
-            
-            {/* Public Routes */}
-            <Route path="/login" element={<LoginForm />} />
-            <Route path="/register" element={<RegisterForm />} />
-            <Route path="/500" element={<Error500 />} />
-            
-            {/* Protected Routes */}
-            <Route element={<ProtectedRoute />}>
-              <Route element={
-                <ThemeProvider>
-                  <Layout />
-                </ThemeProvider>
-              }>
-                <Route path="/dashboard" element={<Dashboard />} />
-                <Route path="/groups" element={<GroupList />} />
-                <Route path="/groups/:id" element={<GroupDetails />} />
-                <Route path="/settings" element={<SettingsPage />} />
-                <Route path="/403" element={<Error403 />} />
-                
-                {/* Catch-all for inside the app (keeps sidebar layout intact) */}
-                <Route path="*" element={<Error404 />} />
+            <Routes>
+              
+              {/* Public Routes */}
+              <Route path="/login" element={<LoginForm />} />
+              <Route path="/register" element={<RegisterForm />} />
+              <Route path="/500" element={<Error500 />} />
+              
+              {/* Protected Routes */}
+              <Route element={<ProtectedRoute />}>
+                <Route element = {
+                  <ThemeProvider>
+                    <Layout />
+                  </ThemeProvider>
+                }>
+                  <Route path="/dashboard" element={<Dashboard />} />
+                  <Route path="/groups" element={<GroupList />} />
+                  <Route path="/groups/:id" element={<GroupDetails />} />
+                  <Route path="/settings" element={<SettingsPage />} />
+                  <Route path="/403" element={<Error403 />} />
+                  
+                  {/* Catch-all for inside the app (keeps sidebar layout intact) */}
+                  <Route path="*" element={<Error404 />} />
+                </Route>
               </Route>
-            </Route>
 
-            {/* Default Fallback Redirect */}
-            <Route path="*" element={<Navigate to="/login" replace />} />
-            
-          </Routes>
-        </AuthProvider>
-      </BrowserRouter>
+              {/* Default Fallback Redirect */}
+              <Route path="*" element={<Navigate to="/login" replace />} />
+              
+            </Routes>
+          </AuthProvider>
+        </BrowserRouter>
+      </UpdateProvider>
     </>
   );
 }
