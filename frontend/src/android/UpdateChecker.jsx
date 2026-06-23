@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { Filesystem, Directory } from '@capacitor/filesystem';
-import { FileOpener } from '@capawesome/capacitor-file-opener';
+import { FileOpener } from '@capawesome-team/capacitor-file-opener';
 import { Capacitor } from '@capacitor/core';
 import { APP_CONFIG } from './config/appConfig'; // Adjust this path if necessary
 
