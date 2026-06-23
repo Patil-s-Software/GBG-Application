@@ -242,41 +242,61 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
                                 const isSelected = involvedIds.includes(member.email);
                                 return (
                                     <div key={member.email} className={`neu-member-card ${isSelected ? 'selected' : ''}`}>
+                                        
+                                        {/* --- TOP ROW: Identity & Checkbox --- */}
                                         <div 
                                             onClick={() => toggleMember(member.email)}
-                                            className="d-flex align-items-center gap-3 flex-grow-1"
+                                            className="d-flex align-items-center justify-content-between w-100"
                                             style={{ cursor: 'pointer' }}
                                         >
-                                            <div className={`checkbox-custom ${isSelected ? 'checked' : ''}`}></div>
-                                            <div className="d-flex flex-column">
-                                                <span className="fw-semibold" style={{ color: 'var(--text-primary)' }}>
-                                                    {member.full_name.split(' ')[0]}
-                                                </span>
-                                                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
-                                                    {member.email}
-                                                </span>
+                                            {/* Left side: Checkbox + Name + Email */}
+                                            <div className="d-flex align-items-center gap-3 overflow-hidden pe-2">
+                                                <div className={`checkbox-custom flex-shrink-0 ${isSelected ? 'checked' : ''}`}></div>
+                                                <div className="d-flex flex-column overflow-hidden">
+                                                    <span className="fw-semibold text-truncate" style={{ color: 'var(--text-primary)' }}>
+                                                        {member.full_name.split(' ')[0]}
+                                                    </span>
+                                                    {/* Added text-truncate here so long emails get "..." instead of pushing layout */}
+                                                    <span className="text-truncate" style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
+                                                        {member.email}
+                                                    </span>
+                                                </div>
                                             </div>
+
+                                            {/* Right side: Equal Split Amount (Only shows if EQUAL is selected) */}
+                                            {isSelected && splitType === 'EQUAL' && amount && (
+                                                <span className="flex-shrink-0 text-end" style={{ color: 'var(--text-muted)', fontWeight: '500' }}>
+                                                    ~{(amount / involvedIds.length).toFixed(2)}
+                                                </span>
+                                            )}
                                         </div>
                                         
-                                        {isSelected && splitType === 'EQUAL' && amount && (
-                                            <span style={{ color: 'var(--text-muted)', fontWeight: '500' }}>
-                                                ~{(amount / involvedIds.length).toFixed(2)}
-                                            </span>
-                                        )}
-                                        
+                                        {/* --- BOTTOM ROW: Stacked Input (Only shows if PERCENT or EXACT is selected) --- */}
                                         {isSelected && splitType !== 'EQUAL' && (
-                                            <div className="neu-input-container" style={{ width: '100px', padding: '0 8px' }}>
-                                                <input 
-                                                    type="number"
-                                                    className="neu-input-field text-end"
-                                                    style={{ padding: '6px' }}
-                                                    placeholder="0"
-                                                    value={customSplits[member.email] || ''}
-                                                    onChange={(e) => handleSplitChange(member.email, e.target.value)}
-                                                />
-                                                <span style={{ color: 'var(--text-muted)', marginLeft: '4px' }}>
-                                                    {splitType === 'PERCENT' ? '%' : '₹'}
+                                            <div 
+                                                className="mt-3 pt-3 d-flex align-items-center justify-content-between" 
+                                                style={{ borderTop: '1px solid rgba(49, 130, 206, 0.15)' }}
+                                            >
+                                                <span className="fw-semibold" style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>
+                                                    {splitType === 'PERCENT' ? 'Split Percentage' : 'Exact Amount'}
                                                 </span>
+                                                
+                                                <div className="neu-input-container bg-white shadow-sm d-flex align-items-center" style={{ width: '130px', padding: '6px 12px', borderRadius: '10px' }}>
+                                                    {splitType === 'EXACT' && (
+                                                        <span className="fw-bold me-1" style={{ color: 'var(--text-muted)' }}>₹</span>
+                                                    )}
+                                                    <input 
+                                                        type="number"
+                                                        className="neu-input-field w-100 text-end fw-bold"
+                                                        style={{ padding: '0', fontSize: '1.05rem', color: 'var(--text-primary)' }}
+                                                        placeholder="0"
+                                                        value={customSplits[member.email] || ''}
+                                                        onChange={(e) => handleSplitChange(member.email, e.target.value)}
+                                                    />
+                                                    {splitType === 'PERCENT' && (
+                                                        <span className="fw-bold ms-1" style={{ color: 'var(--text-muted)' }}>%</span>
+                                                    )}
+                                                </div>
                                             </div>
                                         )}
                                     </div>

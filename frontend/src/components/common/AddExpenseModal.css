@@ -68,12 +68,11 @@
     box-shadow: var(--neu-shadow-active);
 }
 
-/* --- Member Selection Cards --- */
 .neu-member-card {
     display: flex;
-    justify-content: space-between;
-    align-items: center;
-    /* 1. Add the blur effect to individual cards */
+    flex-direction: column;         /* <--- ADD THIS: Forces elements to stack top-to-bottom */
+    justify-content: center;        /* <--- CHANGE from space-between */
+    align-items: stretch;           /* <--- CHANGE from center to allow full width */
     background: var(--glass-bg);
     backdrop-filter: blur(10px);
     -webkit-backdrop-filter: blur(10px);
