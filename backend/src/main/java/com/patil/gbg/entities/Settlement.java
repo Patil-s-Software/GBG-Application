@@ -23,11 +23,12 @@ public class Settlement {
     @ManyToOne
     @JoinColumn(name = "payer_id", nullable = false)
     private User payer;
-
     @ManyToOne
     @JoinColumn(name = "payee_id", nullable = false)
     private User payee;
-
+    @ManyToOne
+    @JoinColumn(name = "group_id", nullable = false)
+    private Group group;
     @Column(nullable = false, updatable = false)
     private BigDecimal amount;
 

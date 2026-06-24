@@ -12,17 +12,13 @@ import java.util.UUID;
 
 @Repository
 public interface SettlementRepository extends JpaRepository<Settlement, UUID> {
-    // Fetch inbox for Payee
+
     List<Settlement> findByPayeeIdAndStatus(Long payeeId, PaymentStatus status);
 
-    // Fetch sent requests for Payer
     List<Settlement> findByPayerId(Long payerId);
 
-    // Check for existing pending requests to prevent duplicates
     boolean existsByPayerIdAndPayeeIdAndStatus(Long payerId, Long payeeId, PaymentStatus status);
 
-    @Query("SELECT s FROM Settlement s " +
-            "WHERE s.payer.id = :userId OR s.payee.id = :userId " +
-            "ORDER BY s.createdAt DESC LIMIT 5")
-    List<Settlement> findRecentSettlementsForUser(@Param("userId") Long userId);
+    // FIXED: Using Spring Data's native 'Top5' syntax to avoid JPQL "LIMIT" crash
+    List<Settlement> findTop5ByPayerIdOrPayeeIdOrderByCreatedAtDesc(Long payerId, Long payeeId);
 }

@@ -2,13 +2,11 @@ package com.patil.gbg.service;
 
 import com.patil.gbg.dto.*;
 import com.patil.gbg.entities.Group;
-import com.patil.gbg.entities.Split;
 import com.patil.gbg.entities.User;
 import com.patil.gbg.exceptions.ResourceNotFoundException;
-import com.patil.gbg.repository.GroupMemberRepository;
-import com.patil.gbg.repository.GroupRepository;
-import com.patil.gbg.repository.SplitRepository;
-import com.patil.gbg.repository.UserRepository;
+import com.patil.gbg.repository.*;
+import com.patil.gbg.repository.GroupLedgerPostingRepository.GroupBalance;
+import com.patil.gbg.repository.GroupLedgerPostingRepository.UserGroupBalance;
 import com.patil.gbg.util.ConvertDto;
 import com.patil.gbg.util.LoggedInUserProvider;
 import jakarta.validation.Valid;
@@ -20,89 +18,66 @@ import org.springframework.transaction.annotation.Transactional;
 import static com.patil.gbg.util.ConvertDto.groupEntityToDto;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
-public class GroupServiceImpl implements GroupService{
+public class GroupServiceImpl implements GroupService {
 
-    @Autowired
-    private GroupRepository groupRepo;
-
-    @Autowired
-    private GroupMemberService groupMemberService;
-
-    @Autowired
-    private GroupMemberRepository groupMemberRepository;
-
-    @Autowired
-    UserRepository userRepository;
-
-    @Autowired
-    private ExpenseService expenseService;
-
-    @Autowired
-    private SplitRepository splitRepository;
+    @Autowired private GroupRepository groupRepo;
+    @Autowired private GroupMemberService groupMemberService;
+    @Autowired private GroupMemberRepository groupMemberRepository;
+    @Autowired private UserRepository userRepository;
+    @Autowired private ExpenseService expenseService;
+    @Autowired private GroupLedgerPostingRepository groupLedgerPostingRepository;
 
     public static GroupDto toDto(Group group) {
-
         GroupDto dto = new GroupDto();
         dto.setGroupName(group.getName());
         dto.setGroupDescription(group.getDescription());
-
         return dto;
     }
 
     public boolean checkSameGroupNameForLogedInUser(String groupName) {
-
         Long userID = LoggedInUserProvider.getUserId();
         if (userID == null) {
             throw new ResourceNotFoundException("user not logged in", "please login", 0);
         } else {
             return groupRepo.existsByCreatedByAndNameIgnoreCase(userID, groupName);
         }
-
     }
 
     public Group createGroup(@Valid GroupDto dto) {
-
         Group group = new Group();
         group.setName(dto.getGroupName());
         group.setDescription(dto.getGroupDescription());
         group.setGroupCategory(dto.getGroupCategory());
         group.setCreatedBy(LoggedInUserProvider.getUserId());
-
         return groupRepo.save(group);
-
     }
 
     public GroupDto updateGroupInfo(GroupDto dto, UUID groupId) {
-
-        Group group = groupRepo.findById(groupId).orElseThrow(() -> new ResourceNotFoundException("group", "GroupId", String.valueOf(groupId)));
+        Group group = groupRepo.findById(groupId)
+                .orElseThrow(() -> new ResourceNotFoundException("group", "GroupId", String.valueOf(groupId)));
 
         if (dto.getGroupName() != null) group.setName(dto.getGroupName());
-
         if (dto.getGroupDescription() != null) group.setDescription(dto.getGroupDescription());
-
-        if (dto.getGroupCategory() != null)
-            group.setGroupCategory(dto.getGroupCategory());
+        if (dto.getGroupCategory() != null) group.setGroupCategory(dto.getGroupCategory());
 
         return groupEntityToDto(groupRepo.save(group));
     }
 
     @Transactional
     public void deleteGroup(UUID groupId) {
-
-        Group group =   groupRepo.findById(groupId)
-                .orElseThrow(() -> new ResourceNotFoundException("Group not exiest","Grop id", String.valueOf(groupId)));
+        Group group = groupRepo.findById(groupId)
+                .orElseThrow(() -> new ResourceNotFoundException("Group not exist", "Group id", String.valueOf(groupId)));
 
         Long loggedInUserId = LoggedInUserProvider.getUserId();
-
         if (!group.getCreatedBy().equals(loggedInUserId)) {
             throw new AccessDeniedException("You are not allowed to modify this group");
         }
 
-        groupRepo.findById(groupId).orElseThrow(() -> new ResourceNotFoundException("Group not exiest", "Grop id", String.valueOf(groupId)));
         groupMemberService.deleteAllMemberInAGroup(groupId);
         groupRepo.deleteById(groupId);
     }
@@ -114,23 +89,23 @@ public class GroupServiceImpl implements GroupService{
             throw new ResourceNotFoundException("User", "login", loggedInUserId);
         }
         List<Group> groups = groupRepo.findGroupsByUserId(loggedInUserId);
-        if (groups == null || groups.isEmpty()) {
-            return List.of();
-        }
+        if (groups == null || groups.isEmpty()) return List.of();
+
+        // UPGRADE: Grab all group balances for this user in 1 fast SQL query
+        Map<UUID, BigDecimal> userBalances = groupLedgerPostingRepository.findGroupBalancesByUserId(loggedInUserId)
+                .stream()
+                .collect(Collectors.toMap(
+                        GroupBalance::getGroupId,
+                        b -> b.getBalance() != null ? b.getBalance() : BigDecimal.ZERO
+                ));
+
         return groups.stream().map(group -> {
             GroupResponseDto dto = new GroupResponseDto();
-
             dto.setId(group.getId());
             dto.setGroupName(group.getName());
-            dto.setGroupCategory(group.getGroupCategory()); // or from entity later
-
-            BigDecimal myBalance = splitRepository.getUserNetBalanceInGroup(loggedInUserId, group.getId());
-
-            // If query returns null (no expenses yet), default to ZERO
-            dto.setBalance(myBalance != null ? myBalance : BigDecimal.ZERO);
-
+            dto.setGroupCategory(group.getGroupCategory());
+            dto.setBalance(userBalances.getOrDefault(group.getId(), BigDecimal.ZERO));
             dto.setMembers(groupMemberRepository.countMembersByGroupId(group.getId()));
-
             return dto;
         }).toList();
     }
@@ -138,16 +113,13 @@ public class GroupServiceImpl implements GroupService{
     @Override
     public GroupDetailsResponse getGroupDetails(UUID id) {
         GroupDetailsResponse response = new GroupDetailsResponse();
-
         Long currentUserId = LoggedInUserProvider.getUserId();
-        if (currentUserId == null || currentUserId <= 0) {
-            throw new IllegalArgumentException("Invalid user ID");
-        }
-        if (!groupMemberRepository.existsByUserIdAndGroupId(currentUserId,id)) {
+
+        if (currentUserId == null || currentUserId <= 0) throw new IllegalArgumentException("Invalid user ID");
+        if (!groupMemberRepository.existsByUserIdAndGroupId(currentUserId, id)) {
             throw new ResourceNotFoundException("User", "id", currentUserId);
         }
 
-        // 1. Fetch Basic Group Info
         Group group = groupRepo.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Group", "Id", String.valueOf(id)));
 
@@ -156,127 +128,87 @@ public class GroupServiceImpl implements GroupService{
         response.setId(group.getId());
         response.setCategory(group.getGroupCategory());
 
-        // Calculate balance dynamically based on splits
-
-        BigDecimal myBalance = splitRepository.getUserNetBalanceInGroup(currentUserId, id);
-
-        // If query returns null (no expenses yet), default to ZERO
+        // FIXED: Uses restored repository method
+        BigDecimal myBalance = groupLedgerPostingRepository.sumAmountByUserIdAndGroupId(currentUserId, id);
         response.setUserTotalBalance(myBalance != null ? myBalance : BigDecimal.ZERO);
 
-        // 2. Fetch Members
         Long adminId = group.getCreatedBy();
-        List<UserDto> users = groupMemberRepository
-                .findUserIdsByGroupId(id)
-                .stream()
-                .map((uId) -> {
-                    User user = userRepository.getUserById(uId);
+        List<UserDto> users = groupMemberRepository.findUserIdsByGroupId(id).stream()
+                .map(uId -> {
+                    // Note: Changed getUserById -> standard findById().orElseThrow() for JPA safety
+                    User user = userRepository.findById(uId)
+                            .orElseThrow(() -> new ResourceNotFoundException("User", "id", String.valueOf(uId)));
                     UserDto userDto = ConvertDto.userToUserdto(user);
-                    if (user.getId().equals(adminId)) {
-                        userDto.setAdmin(true);
-                    }
+                    if (user.getId().equals(adminId)) userDto.setAdmin(true);
                     return userDto;
-                })
-                .toList();
+                }).toList();
 
         response.setMembers(users);
-
-        // 3. FETCH REAL EXPENSES (The Integration)
-        // We call the method we created in the previous step
-        List<ExpenseResponse> realExpenses = expenseService.getExpensesByGroup(id);
-        response.setExpenses(realExpenses);
-
-        // 4. Balances
-
-        List<BalanceResponse> simplifiedBalances = calculateSimplifiedDebts(id);
-        response.setBalances(simplifiedBalances);
+        response.setExpenses(expenseService.getExpensesByGroup(id));
+        response.setBalances(calculateSimplifiedDebts(id));
 
         return response;
     }
 
-
-    // Add this helper method inside GroupServiceImpl.java
-
     private List<BalanceResponse> calculateSimplifiedDebts(UUID groupId) {
+        // FIXED: Properly catching the safe 'UserGroupBalance' projection interface
+        List<UserGroupBalance> memberRows = groupLedgerPostingRepository.findAllUserBalancesInGroups(Collections.singletonList(groupId));
+        if (memberRows.isEmpty()) return Collections.emptyList();
 
-        List<Split> splits = splitRepository.findAllUnsettledForGroup(groupId);
+        List<MemberBalance> creditors = new ArrayList<>();
+        List<MemberBalance> debtors = new ArrayList<>();
+        Set<Long> activeUserIds = new HashSet<>();
 
-        // Step 1: Aggregate Borrower -> Payer
-        Map<Long, Map<Long, BigDecimal>> debtMap = new HashMap<>();
+        for (UserGroupBalance row : memberRows) {
+            Long uId = row.getUserId();
+            BigDecimal bal = row.getBalance() != null ? row.getBalance() : BigDecimal.ZERO;
+            activeUserIds.add(uId);
 
-        for (Split split : splits) {
-
-            Long payerId = split.getExpense().getPayer_id();
-            Long borrowerId = split.getUserId();
-            BigDecimal amount = split.getAmountOwed();
-
-            if (payerId.equals(borrowerId)) continue;
-
-            debtMap
-                    .computeIfAbsent(borrowerId, k -> new HashMap<>())
-                    .merge(payerId, amount, BigDecimal::add);
+            if (bal.compareTo(BigDecimal.ZERO) > 0) creditors.add(new MemberBalance(uId, bal));
+            else if (bal.compareTo(BigDecimal.ZERO) < 0) debtors.add(new MemberBalance(uId, bal));
         }
 
-        // Step 2: Pairwise Netting
-        Set<String> processedPairs = new HashSet<>();
-        List<BalanceResponse> result = new ArrayList<>();
+        if (creditors.isEmpty() || debtors.isEmpty()) return Collections.emptyList();
 
-        // Collect all user IDs for name lookup
-        Set<Long> allUserIds = new HashSet<>();
-        debtMap.forEach((b, map) -> {
-            allUserIds.add(b);
-            allUserIds.addAll(map.keySet());
-        });
-
-        Map<Long, String> userNames = userRepository.findAllById(allUserIds)
-                .stream()
+        Map<Long, String> userNames = userRepository.findAllById(activeUserIds).stream()
                 .collect(Collectors.toMap(User::getId, User::getFull_name));
 
-        for (Long userA : debtMap.keySet()) {
+        creditors.sort((a, b) -> b.balance.compareTo(a.balance));
+        debtors.sort((a, b) -> a.balance.compareTo(b.balance));
 
-            for (Map.Entry<Long, BigDecimal> entry : debtMap.get(userA).entrySet()) {
+        List<BalanceResponse> result = new ArrayList<>();
+        int cIdx = 0, dIdx = 0;
 
-                Long userB = entry.getKey();
-                BigDecimal amountAB = entry.getValue();
+        while (cIdx < creditors.size() && dIdx < debtors.size()) {
+            MemberBalance c = creditors.get(cIdx);
+            MemberBalance d = debtors.get(dIdx);
 
-                String pairKey = userA + "-" + userB;
-                String reverseKey = userB + "-" + userA;
+            BigDecimal debtAmount = d.balance.abs();
+            BigDecimal transferAmount = c.balance.min(debtAmount);
 
-                if (processedPairs.contains(pairKey) ||
-                        processedPairs.contains(reverseKey)) {
-                    continue;
-                }
+            BalanceResponse response = new BalanceResponse();
+            response.setFrom(userNames.getOrDefault(d.userId, "User ID " + d.userId));
+            response.setTo(userNames.getOrDefault(c.userId, "User ID " + c.userId));
+            response.setAmount(transferAmount.setScale(2, RoundingMode.HALF_UP));
+            result.add(response);
 
-                BigDecimal amountBA = BigDecimal.ZERO;
+            c.balance = c.balance.subtract(transferAmount);
+            d.balance = d.balance.add(transferAmount);
 
-                if (debtMap.containsKey(userB)) {
-                    amountBA = debtMap.get(userB)
-                            .getOrDefault(userA, BigDecimal.ZERO);
-                }
-
-                int compare = amountAB.compareTo(amountBA);
-
-                if (compare > 0) {
-                    // A owes B
-                    BalanceResponse response = new BalanceResponse();
-                    response.setFrom(userNames.get(userA));
-                    response.setTo(userNames.get(userB));
-                    response.setAmount(amountAB.subtract(amountBA));
-                    result.add(response);
-
-                } else if (compare < 0) {
-                    // B owes A
-                    BalanceResponse response = new BalanceResponse();
-                    response.setFrom(userNames.get(userB));
-                    response.setTo(userNames.get(userA));
-                    response.setAmount(amountBA.subtract(amountAB));
-                    result.add(response);
-                }
-
-                processedPairs.add(pairKey);
-                processedPairs.add(reverseKey);
-            }
+            if (c.balance.compareTo(BigDecimal.ZERO) == 0) cIdx++;
+            if (d.balance.compareTo(BigDecimal.ZERO) == 0) dIdx++;
         }
 
         return result;
+    }
+
+    private static class MemberBalance {
+        final Long userId;
+        BigDecimal balance;
+
+        MemberBalance(Long userId, BigDecimal balance) {
+            this.userId = userId;
+            this.balance = balance;
+        }
     }
 }

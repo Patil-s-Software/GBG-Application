@@ -26,8 +26,4 @@ public class Split {
     @Column(name = "amount_owed", nullable = false)
     private BigDecimal amountOwed;
 
-    @Column(name = "is_settled", nullable = false)
-    @ColumnDefault("false")
-    private Boolean isSettled = false;
-
 }

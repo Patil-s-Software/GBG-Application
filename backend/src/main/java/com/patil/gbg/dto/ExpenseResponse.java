@@ -34,6 +34,5 @@ public class ExpenseResponse {
         private String userName;
         private String userEmail;
         private BigDecimal amountOwed;
-        private Boolean isSettled;
     }
 }
