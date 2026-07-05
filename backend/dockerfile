@@ -24,7 +24,7 @@ RUN wget -O newrelic.zip https://download.newrelic.com/newrelic/java-agent/newre
 # ===============================
 # Stage 2 — Runtime stage
 # ===============================
-FROM eclipse-temurin:17-jdk-alpine
+FROM eclipse-temurin:17-jdk-jammy
 
 WORKDIR /app
 
