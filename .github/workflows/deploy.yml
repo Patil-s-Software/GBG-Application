@@ -47,10 +47,10 @@ jobs:
             docker run -d \
               --name backend-app \
               --env-file ../.env \
-              -p 8080:8080 \
+              --network host \
               --restart unless-stopped \
               backend-app
-
+              
             echo "Backend deployment completed."
 
 
