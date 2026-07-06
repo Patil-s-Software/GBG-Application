@@ -55,12 +55,12 @@ jobs:
 
 
   # =========================
-  # FRONTEND DEPLOY (S3)
+  # FRONTEND DEPLOY (CLOUDFLARE PAGES)
   # =========================
   deploy-frontend:
-    name: Deploy Frontend to S3
+    name: Deploy Frontend to Cloudflare Pages
     runs-on: ubuntu-latest
-    environment: gbg-secret-for-aws
+    environment: gbg-secret-for-aws # Preserves your active working environment and secrets
 
     steps:
       - name: Checkout Repository
@@ -77,31 +77,21 @@ jobs:
           npm install
 
       - name: Build React App
+        env:
+          # This injects your secure cloud URL into the exact key your React code expects
+          REACT_APP_BASE_URL: ${{ secrets.BACKEND_API_URL }}
         run: |
           cd frontend
           npm run build
 
-      - name: Configure AWS Credentials
-        uses: aws-actions/configure-aws-credentials@v4
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/pages-action@v1
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ap-south-1
-
-      - name: Deploy to S3
-        uses: jakejarvis/s3-sync-action@v0.5.1
-        with:
-          args: --delete
-        env:
-          AWS_S3_BUCKET: ${{ secrets.S3_BUCKET }}
-          AWS_REGION: ap-south-1
-          SOURCE_DIR: frontend/build
-
-      - name: Invalidate CloudFront Cache
-        run: |
-          aws cloudfront create-invalidation \
-            --distribution-id ${{ secrets.CLOUDFRONT_ID }} \
-            --paths "/*"
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          projectName: 'gbg-expense-tracker-web' # The exact name of your project inside the Cloudflare dashboard
+          directory: 'frontend/build'
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
 
   # =========================
   # MOBILE APK DEPLOY (Cloudflare Pages with Auto-Versioning)
