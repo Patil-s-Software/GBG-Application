@@ -34,10 +34,11 @@ public class SecurityConfig {
 
         http
                 .csrf(AbstractHttpConfigurer::disable)
-                .cors(Customizer.withDefaults()) // Looks directly for the corsConfigurationSource bean below
+                .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(
                                 "/auth/**",
+                                "/error", // 🚨 ADDED THIS LINE
                                 "/v3/api-docs/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
@@ -58,22 +59,14 @@ public class SecurityConfig {
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        // 🔒 SECURE: Only trust your local dev environment and your specific deployed frontend
         configuration.setAllowedOrigins(Arrays.asList(
                 "http://localhost:3000",
                 "https://gbg-expense-tracker.pages.dev"
         ));
 
-        // Explicitly list only the HTTP methods your app uses
-        configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-
-        // 🔒 SAFE: Allow the browser to send standard request headers (like accept, user-agent, etc.)
+        configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
-
-        // Only expose the Authorization header to the frontend for JWT management
         configuration.setExposedHeaders(List.of("Authorization"));
-
-        // Allow cookies/auth tokens to be sent securely from your specific domain
         configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
