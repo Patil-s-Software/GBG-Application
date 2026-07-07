@@ -54,20 +54,26 @@ public class SecurityConfig {
         return http.build();
     }
 
-    // 🚨 ADD THIS BEAN TO EXPLICITLY TELL SPRING SECURITY TO ALLOW CLOUDFLARE TRAFFIC
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
 
-        // Allows both your local environment and your live deployed frontend
+        // 🔒 SECURE: Only trust your local dev environment and your specific deployed frontend
         configuration.setAllowedOrigins(Arrays.asList(
                 "http://localhost:3000",
                 "https://gbg-expense-tracker.pages.dev"
         ));
 
+        // Explicitly list only the HTTP methods your app uses
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS"));
-        configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "X-Requested-With"));
+
+        // 🔒 SAFE: Allow the browser to send standard request headers (like accept, user-agent, etc.)
+        configuration.setAllowedHeaders(List.of("*"));
+
+        // Only expose the Authorization header to the frontend for JWT management
         configuration.setExposedHeaders(List.of("Authorization"));
+
+        // Allow cookies/auth tokens to be sent securely from your specific domain
         configuration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
