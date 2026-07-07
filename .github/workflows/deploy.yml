@@ -63,6 +63,11 @@ jobs:
     runs-on: ubuntu-latest
     environment: gbg-secret-for-aws # Preserves your active working environment and secrets
 
+    permissions:
+      contents: read
+      deployments: write
+      statuses: write
+      
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v3
