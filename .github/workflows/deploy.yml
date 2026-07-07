@@ -90,7 +90,7 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          projectName: 'gbg-expense-tracker-web' # The exact name of your project inside the Cloudflare dashboard
+          projectName: 'gbg-expense-tracker' # The exact name of your project inside the Cloudflare dashboard
           directory: 'frontend/build'
           gitHubToken: ${{ secrets.GITHUB_TOKEN }}
 
