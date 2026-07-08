@@ -7,12 +7,12 @@ on:
     paths:
       - 'backend/**'
       - 'frontend/**'
-  workflow_dispatch: #
+  workflow_dispatch:
 
 jobs:
 
   # =========================
-  # BACKEND DEPLOY (EC2)
+  # 1. BACKEND DEPLOY (EC2)
   # =========================
   deploy-backend:
     name: Deploy Backend to EC2
@@ -31,75 +31,81 @@ jobs:
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
             echo "Starting backend deployment..."
-
             cd /home/ubuntu/GBG-Application
-
             git fetch origin
             git reset --hard origin/main
-
             cd backend
-
             docker stop backend-app || true
             docker rm backend-app || true
-
             docker build -t backend-app .
-
             docker run -d \
               --name backend-app \
               --env-file ../.env \
               -p 8080:8080 \
               --restart unless-stopped \
               backend-app
-
             echo "Backend deployment completed."
 
 
   # =========================
-  # FRONTEND DEPLOY (CLOUDFLARE PAGES)
+  # 2. FRONTEND DEPLOY (Oracle Nginx)
   # =========================
   deploy-frontend:
-    name: Deploy Frontend to Cloudflare Pages
+    name: Deploy React to Oracle Nginx
     runs-on: ubuntu-latest
-    environment: gbg-secret-for-aws # Preserves your active working environment and secrets
 
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v3
+      - name: Checkout Code
+        uses: actions/checkout@v4
 
       - name: Setup Node
-        uses: actions/setup-node@v3
+        uses: actions/setup-node@v4
         with:
           node-version: '18'
 
-      - name: Install Dependencies
-        run: |
-          cd frontend
-          npm install
-
       - name: Build React App
+        working-directory: frontend
         env:
-          # This injects your secure cloud URL into the exact key your React code expects
-          REACT_APP_BASE_URL: ${{ secrets.BACKEND_API_URL }}
+          # Nginx handles routing, so we force the relative path during the build
+          REACT_APP_BASE_URL: '/api'
         run: |
-          cd frontend
-          npm run build
+          npm install
+          npm run build 
 
-      - name: Deploy to Cloudflare Pages
-        uses: cloudflare/pages-action@v1
+      - name: Upload Build Folder to Server
+        uses: appleboy/scp-action@v0.1.7
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          projectName: 'gbg-expense-tracker-web' # The exact name of your project inside the Cloudflare dashboard
-          directory: 'frontend/build'
-          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+          host: ${{ secrets.ORACLE_HOST }}
+          username: ${{ secrets.ORACLE_USER }}
+          key: ${{ secrets.ORACLE_SSH_KEY }}
+          # Note: If you are using Vite, change "build" to "dist" here!
+          source: "frontend/build"
+          target: "/home/ubuntu"
+          strip_components: 1
+
+      - name: Move to Nginx Web Folder
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.ORACLE_HOST }}
+          username: ${{ secrets.ORACLE_USER }}
+          key: ${{ secrets.ORACLE_SSH_KEY }}
+          script: |
+            # Clear the old website
+            sudo rm -rf /var/www/html/*
+            # Paste the new website into Nginx
+            sudo cp -r /home/ubuntu/build/* /var/www/html/
+            # Clean up the temporary upload folder
+            sudo rm -rf /home/ubuntu/build
+            # Restart Nginx to serve the new files instantly
+            sudo systemctl restart nginx
+
 
   # =========================
-  # MOBILE APK DEPLOY (Cloudflare Pages with Auto-Versioning)
+  # 3. MOBILE APK DEPLOY (Cloudflare Pages)
   # =========================
   deploy-mobile-updates:
     name: Build APK and Push to Cloudflare
     runs-on: ubuntu-latest
-
     permissions:
       deployments: write
       contents: read
@@ -110,7 +116,6 @@ jobs:
         with:
           fetch-depth: 2
 
-      # 1. Check if any files changed in the frontend context
       - name: Check for Frontend Changes
         id: change-check
         run: |
@@ -133,7 +138,6 @@ jobs:
           distribution: 'zulu'
           java-version: '17'
 
-      # 2. Dynamically calculate the next version number
       - name: Calculate Dynamic Version
         id: versioning
         run: |
@@ -158,7 +162,6 @@ jobs:
           echo "final_version=$NEW_VERSION" >> $GITHUB_OUTPUT
           echo "Target Version for this build: $NEW_VERSION"
 
-      # 3. Inject the dynamic version directly into the Android build parameters
       - name: Inject Version into Android Settings
         run: |
           GRADLE_FILE="frontend/android/app/build.gradle"
@@ -179,29 +182,20 @@ jobs:
         run: |
           npx cap sync android
 
-      # FIXED: Embedded persistent keystore generation to guarantee identical build signatures
       - name: Build Debug APK
         working-directory: frontend/android
         run: |
           sed -i 's/\r$//' gradlew
-          
-          # Dynamically provision a standard, reproducible signing identity inside the workspace
           if [ ! -f "app/debug.keystore" ]; then
             echo "Generating consistent cryptographic key signature for in-app overrides..."
             keytool -genkey -v -keystore app/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=GBG, OU=Mobile, O=GBG, L=Pune, S=MH, C=IN"
           fi
-          
           sh gradlew assembleDebug
 
-      # 4. Prepare artifacts with the exact calculated version schema
       - name: Prepare Cloudflare Artifacts Folder
         run: |
           mkdir -p cloudflare-dist/downloads
-          
-          # Copy the compiled APK file using the true global paths
           cp frontend/android/app/build/outputs/apk/debug/app-debug.apk cloudflare-dist/downloads/app-gbg-latest.apk
-          
-          # Create the fresh version manifest matching the live configuration
           cat <<EOF > cloudflare-dist/version.json
           {
             "latestVersion": "${{ steps.versioning.outputs.final_version }}",
