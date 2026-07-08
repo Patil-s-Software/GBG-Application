@@ -53,6 +53,7 @@ jobs:
   deploy-frontend:
     name: Deploy React to Oracle Nginx
     runs-on: ubuntu-latest
+    environment: gbg-secret-for-aws
 
     steps:
       - name: Checkout Code
