@@ -2,6 +2,7 @@ package com.patil.gbg.entities;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
+import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -9,8 +10,7 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "feedbacks")
-@Getter
-@Setter
+@Data
 public class Feedback {
 
     @Id

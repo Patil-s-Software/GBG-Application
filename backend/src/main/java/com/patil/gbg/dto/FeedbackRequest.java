@@ -1,11 +1,9 @@
 package com.patil.gbg.dto;
 
 import jakarta.validation.constraints.*;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.Data;
 
-@Getter
-@Setter
+@Data
 public class FeedbackRequest {
 
         @NotNull(message = "Rating is required")
