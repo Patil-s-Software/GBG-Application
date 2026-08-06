@@ -2,7 +2,7 @@ import api from "./api";
 
 export const createFeedback = async (feedback) => {
     try {
-        const response = await api.post("/feedbacks", feedback);
+        const response = await api.post("api/feedbacks", feedback);
         return response.data;
     } catch (error) {
         console.error("Error creating feedback:", error);
