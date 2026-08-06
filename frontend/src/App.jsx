@@ -22,6 +22,7 @@ import ProtectedRoute from './components/layout/ProtectedRoute';
 import GroupList from './components/common/GroupList';
 import GroupDetails from './features/groups/GroupDetails';
 import SettingsPage from './features/setting/SettingsPage';
+import Feedback from './components/feedback/Feedback';
 
 import 'bootstrap/dist/css/bootstrap.min.css'; 
 import 'bootstrap-icons/font/bootstrap-icons.css';
@@ -121,6 +122,7 @@ function App() {
                   <Route path="/groups" element={<GroupList />} />
                   <Route path="/groups/:id" element={<GroupDetails />} />
                   <Route path="/settings" element={<SettingsPage />} />
+                  <Route path="/feedback" element={<Feedback />} />
                   <Route path="/403" element={<Error403 />} />
                   
                   {/* Catch-all for inside the app (keeps sidebar layout intact) */}
