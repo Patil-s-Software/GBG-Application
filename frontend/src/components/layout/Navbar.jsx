@@ -24,7 +24,6 @@ const Navbar = () => {
                 {/* 2. Right Side: Theme Toggle & User Profile */}
                 <div className="ms-auto d-flex align-items-center gap-3">
 
-                    {/* 👇 THE FIX: Wrapped in d-lg-none to ONLY show on mobile */}
                     <div className="d-lg-none">
                         <ThemeToggle showLabel={false} />
                     </div>
