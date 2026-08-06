@@ -60,7 +60,10 @@ const Navbar = () => {
                                 <li>
                                     <button
                                         className="dropdown-item text-primary"
-                                        onClick={() => navigate('/feedback')}
+                                        onClick={() => {
+                                            navigate('/feedback')
+                                            setIsDropdownOpen(false);
+                                        }}
                                     >
                                         Feedback
                                     </button>
