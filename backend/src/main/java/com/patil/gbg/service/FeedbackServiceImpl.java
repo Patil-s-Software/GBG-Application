@@ -29,8 +29,9 @@ public class FeedbackServiceImpl implements FeedbackService {
         feedback.setRating(feedbackRequest.getRating());
         feedback.setMessage(feedbackRequest.getMessage());
 
-        log.info("Saved Feedback with Id :"+ feedback.getId());
+        Feedback savedFeedback =  feedbackRepository.save(feedback);
+        log.info("Saved Feedback with Id: {}", savedFeedback.getId());
 
-        return feedbackRepository.save(feedback);
+        return savedFeedback;
     }
 }
