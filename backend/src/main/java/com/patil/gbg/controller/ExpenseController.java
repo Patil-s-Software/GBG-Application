@@ -1,8 +1,7 @@
 package com.patil.gbg.controller;
 
-import com.patil.gbg.dto.ExpenseRequest;
+import com.patil.gbg.expense.dto.ExpenseRequest;
 import com.patil.gbg.dto.ExpenseResponse;
-import com.patil.gbg.entities.Expense;
 import com.patil.gbg.service.ExpenseService;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;

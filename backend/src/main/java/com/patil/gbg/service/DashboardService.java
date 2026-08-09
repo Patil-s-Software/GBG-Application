@@ -2,7 +2,7 @@ package com.patil.gbg.service;
 
 import com.patil.gbg.dto.*;
 import com.patil.gbg.entities.*;
-import com.patil.gbg.enums.PaymentStatus;
+import com.patil.gbg.expense.repository.ExpenseRepository;
 import com.patil.gbg.repository.*;
 import com.patil.gbg.util.LoggedInUserProvider;
 import org.slf4j.Logger;
@@ -11,7 +11,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -92,10 +91,10 @@ public class DashboardService {
             DashboardResponse.ActivityLog log = new DashboardResponse.ActivityLog();
             log.setId(exp.getId());
             log.setDescription(exp.getDescription());
-            log.setGroupName(groupRepository.findById(exp.getGroup_id()).map(Group::getName).orElse("Unknown Group"));
+//            log.setGroupName(groupRepository.findById(exp.getGroup_id()).map(Group::getName).orElse("Unknown Group"));
 
             // Convert Date to LocalDateTime
-            log.setTimestamp(exp.getCreated_at().toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime());
+//            log.setTimestamp(exp.getCreated_at().toInstant().atZone(ZoneId.systemDefault()).toLocalDateTime());
             log.setType("EXPENSE");
             log.setAmount(exp.getAmount());
 
@@ -135,19 +134,19 @@ public class DashboardService {
 
         for (Split split : allSplits) {
             // Note: Ensure your Expense entity has getPayer_id() or change to getPayer().getId()
-            Long payerId = split.getExpense().getPayer_id();
-            Long borrowerId = split.getUserId();
-            BigDecimal amount = split.getAmountOwed();
+//            Long payerId = split.getExpense().getPayer_id();
+//            Long borrowerId = split.getUserId();
+//            BigDecimal amount = split.getAmountOwed();
 
-            if (payerId.equals(currentUserId)) {
-                // I PAID -> They owe me (+)
-                if (!borrowerId.equals(currentUserId)) {
-                    friendBalances.merge(borrowerId, amount, BigDecimal::add);
-                }
-            } else if (borrowerId.equals(currentUserId)) {
-                // THEY PAID -> I owe them (-)
-                friendBalances.merge(payerId, amount.negate(), BigDecimal::add);
-            }
+//            if (payerId.equals(currentUserId)) {
+//                // I PAID -> They owe me (+)
+//                if (!borrowerId.equals(currentUserId)) {
+//                    friendBalances.merge(borrowerId, amount, BigDecimal::add);
+//                }
+//            } else if (borrowerId.equals(currentUserId)) {
+//                // THEY PAID -> I owe them (-)
+//                friendBalances.merge(payerId, amount.negate(), BigDecimal::add);
+//            }
         }
 
         // Fetch user details for the debts
@@ -192,13 +191,13 @@ public class DashboardService {
         DashboardResponse.ActivityLog log = new DashboardResponse.ActivityLog();
 
         // Format a nice readable description
-        String desc = set.getPayer().getFull_name() + " paid ₹" + set.getAmount() + " to " + set.getPayee().getFull_name();
+//        String desc = set.getPayer().getFull_name() + " paid ₹" + set.getAmount() + " to " + set.getPayee().getFull_name();
 
-        log.setDescription(desc);
+//        log.setDescription(desc);
         log.setGroupName("Settle Up");
-        log.setTimestamp(set.getCreatedAt());
+//        log.setTimestamp(set.getCreatedAt());
         log.setType("SETTLEMENT");
-        log.setStatus(set.getStatus().name());
+//        log.setStatus(set.getStatus().name());
 
         log.setAmount(set.getAmount());
         return log;

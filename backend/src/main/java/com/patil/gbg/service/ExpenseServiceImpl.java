@@ -1,6 +1,6 @@
 package com.patil.gbg.service;
 
-import com.patil.gbg.dto.ExpenseRequest;
+import com.patil.gbg.expense.dto.ExpenseRequest;
 import com.patil.gbg.dto.ExpenseResponse;
 import com.patil.gbg.dto.SplitDTO;
 import com.patil.gbg.entities.Expense;
@@ -9,18 +9,16 @@ import com.patil.gbg.entities.Split;
 import com.patil.gbg.entities.User;
 import com.patil.gbg.enums.ExpenseCategory;
 import com.patil.gbg.exceptions.ResourceNotFoundException;
-import com.patil.gbg.repository.ExpenseRepository;
+import com.patil.gbg.expense.repository.ExpenseRepository;
 import com.patil.gbg.repository.GroupMemberRepository;
 import com.patil.gbg.repository.GroupRepository;
 import com.patil.gbg.repository.UserRepository;
-import com.patil.gbg.util.ConvertDto;
 import com.patil.gbg.util.LoggedInUserProvider;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import java.math.BigDecimal;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -91,8 +89,8 @@ public class ExpenseServiceImpl implements ExpenseService {
         Expense expense = new Expense();
         expense.setAmount(expenseRequest.getAmount());
         expense.setDescription(expenseRequest.getDescription());
-        expense.setGroup_id(group.getId()); // Setting ID directly as per your Entity
-        expense.setPayer_id(payer.getId()); // Setting ID directly as per your Entity
+        expense.setGroupId(group.getId()); // Setting ID directly as per your Entity
+        expense.setPayer(payer); // Setting ID directly as per your Entity
         expense.setCreatedBy(LoggedInUserProvider.getUserId());
         expense.setUpdatedBy(LoggedInUserProvider.getUserId());
 
@@ -112,16 +110,16 @@ public class ExpenseServiceImpl implements ExpenseService {
 
             Split split = new Split();
             split.setExpense(expense); // Link back to parent (Important for Cascade)
-            split.setUserId(borrower.getId()); // Setting ID directly as per your Entity
-            split.setAmountOwed(splitDTO.getAmount());
+//            split.setUserId(borrower.getId()); // Setting ID directly as per your Entity
+//            split.setAmountOwed(splitDTO.getAmount());
 
             // LOGIC: If I owe money to myself, it is automatically "Settled"
             // Payer ID == Borrower ID -> Settled = true
-            if (borrower.getId().equals(payer.getId())) {
-                split.setIsSettled(true);
-            } else {
-                split.setIsSettled(false);
-            }
+//            if (borrower.getId().equals(payer.getId())) {
+//                split.setIsSettled(true);
+//            } else {
+//                split.setIsSettled(false);
+//            }
 
             splits.add(split);
         }
@@ -134,7 +132,7 @@ public class ExpenseServiceImpl implements ExpenseService {
 
         ExpenseResponse response = new ExpenseResponse();
         response.setPayerName(payer.getFull_name());
-        response.setCreatedAt(savedExpense.getCreated_at());
+//        response.setCreatedAt(savedExpense.getCreated_at());
         response.setCategory(savedExpense.getExpenseCategory().toString());
         response.setAmount(savedExpense.getAmount());
         response.setDescription(savedExpense.getDescription());
@@ -154,9 +152,9 @@ public class ExpenseServiceImpl implements ExpenseService {
         // 2. Collect ALL User IDs (Payers + Borrowers) to fetch names in bulk
         Set<Long> userIds = new HashSet<>();
         for (Expense e : expenses) {
-            userIds.add(e.getPayer_id());
+            userIds.add(e.getPayer().getId());
             for (Split s : e.getSplits()) {
-                userIds.add(s.getUserId());
+                userIds.add(s.getId());
             }
         }
 
@@ -173,7 +171,7 @@ public class ExpenseServiceImpl implements ExpenseService {
             dto.setDescription(e.getDescription());
             dto.setAmount(e.getAmount());
             dto.setCategory(e.getExpenseCategory().name());
-            dto.setCreatedAt(e.getCreated_at()); // Ensure conversion if needed
+//            dto.setCreatedAt(e.getCreated_at()); // Ensure conversion if needed
             Long loggedUserId = LoggedInUserProvider.getUserId();
             User user = userRepository
                     .findById(LoggedInUserProvider
@@ -183,11 +181,11 @@ public class ExpenseServiceImpl implements ExpenseService {
             dto.setUpdaterEmail("updatertestemail@gmaill.com");
             dto.setCreaterName("test creater");
             dto.setUpdaterName("test updater");
-            dto.setUpdatedAt(e.getCreated_at());
+//            dto.setUpdatedAt(e.getCreated_at());
 
             log.info("Testing for Update {}", dto.toString());
             // Map Payer Details
-            User payer = userMap.get(e.getPayer_id());
+            User payer = userMap.get(e.getPayer().getId());
             if (payer != null) {
                 dto.setPayerName(payer.getFull_name()); // Assuming User has getName()
                 dto.setPayerEmail(payer.getEmail());
@@ -196,10 +194,10 @@ public class ExpenseServiceImpl implements ExpenseService {
             // Map Splits
             List<ExpenseResponse.SplitResponse> splitDTOs = e.getSplits().stream().map(s -> {
                 ExpenseResponse.SplitResponse sDto = new ExpenseResponse.SplitResponse();
-                sDto.setAmountOwed(s.getAmountOwed());
-                sDto.setIsSettled(s.getIsSettled());
+//                sDto.setAmountOwed(s.getAmountOwed());
+//                sDto.setIsSettled(s.getIsSettled());
 
-                User borrower = userMap.get(s.getUserId());
+                User borrower = userMap.get(s.getForPaidUser().getId());
                 if (borrower != null) {
                     sDto.setUserName(borrower.getFull_name());
                     sDto.setUserEmail(borrower.getEmail());

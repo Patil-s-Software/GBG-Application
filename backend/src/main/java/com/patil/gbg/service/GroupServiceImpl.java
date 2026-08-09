@@ -205,15 +205,15 @@ public class GroupServiceImpl implements GroupService{
 
         for (Split split : splits) {
 
-            Long payerId = split.getExpense().getPayer_id();
-            Long borrowerId = split.getUserId();
-            BigDecimal amount = split.getAmountOwed();
+//            Long payerId = split.getExpense().getPayer_id();
+//            Long borrowerId = split.getUserId();
+//            BigDecimal amount = split.getAmountOwed();
 
-            if (payerId.equals(borrowerId)) continue;
-
-            debtMap
-                    .computeIfAbsent(borrowerId, k -> new HashMap<>())
-                    .merge(payerId, amount, BigDecimal::add);
+//            if (payerId.equals(borrowerId)) continue;
+//
+//            debtMap
+//                    .computeIfAbsent(borrowerId, k -> new HashMap<>())
+//                    .merge(payerId, amount, BigDecimal::add);
         }
 
         // Step 2: Pairwise Netting

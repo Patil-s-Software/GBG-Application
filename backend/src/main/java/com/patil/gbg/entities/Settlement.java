@@ -1,14 +1,11 @@
 package com.patil.gbg.entities;
 
-import com.patil.gbg.enums.PaymentMode;
-import com.patil.gbg.enums.PaymentStatus;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 @Entity
 @Table(name = "settlements")
@@ -17,33 +14,23 @@ import java.util.UUID;
 public class Settlement {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
-    private UUID id;
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "settlement_id")
+    private Long id;
 
-    @ManyToOne
-    @JoinColumn(name = "payer_id", nullable = false)
-    private User payer;
-
-    @ManyToOne
-    @JoinColumn(name = "payee_id", nullable = false)
-    private User payee;
-
-    @Column(nullable = false, updatable = false)
+    @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal amount;
 
-    @Enumerated(EnumType.STRING)
-    private PaymentMode mode;
+    // Who is making the payment (Debtor)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "who_id", nullable = false)
+    private User who;
 
-    @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
-    private PaymentStatus status;
+    // Who is receiving the payment (Creditor)
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "for_whom_id", nullable = false)
+    private User forWhom;
 
-    private String referenceId;
-    private LocalDateTime createdAt;
-
-    @PrePersist
-    protected void onCreate() {
-        this.createdAt = LocalDateTime.now();
-        this.status = PaymentStatus.PENDING;
-    }
+    @Column(name = "time", nullable = false)
+    private LocalDateTime time;
 }

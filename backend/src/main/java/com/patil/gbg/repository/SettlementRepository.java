@@ -8,21 +8,24 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
-import java.util.UUID;
 
 @Repository
-public interface SettlementRepository extends JpaRepository<Settlement, UUID> {
-    // Fetch inbox for Payee
-    List<Settlement> findByPayeeIdAndStatus(Long payeeId, PaymentStatus status);
+public interface SettlementRepository extends JpaRepository<Settlement, Long> { // FIXED: UUID -> Long
 
-    // Fetch sent requests for Payer
-    List<Settlement> findByPayerId(Long payerId);
+    // Fetch inbox for Payee (payee is now 'forWhom')
+    // NOTE: 'status' was dropped from the entity, so we just fetch all received settlements
+    List<Settlement> findByForWhomId(Long forWhomId);
 
-    // Check for existing pending requests to prevent duplicates
-    boolean existsByPayerIdAndPayeeIdAndStatus(Long payerId, Long payeeId, PaymentStatus status);
+    // Fetch sent requests for Payer (payer is now 'who')
+    List<Settlement> findByWhoId(Long whoId);
 
+    // Check for existing settlements between two users
+    // (Removed 'status' since pending/approved states were dropped)
+    boolean existsByWhoIdAndForWhomId(Long whoId, Long forWhomId);
+
+    // FIXED: payer -> who | payee -> forWhom | createdAt -> time
     @Query("SELECT s FROM Settlement s " +
-            "WHERE s.payer.id = :userId OR s.payee.id = :userId " +
-            "ORDER BY s.createdAt DESC LIMIT 5")
+            "WHERE s.who.id = :userId OR s.forWhom.id = :userId " +
+            "ORDER BY s.time DESC LIMIT 5")
     List<Settlement> findRecentSettlementsForUser(@Param("userId") Long userId);
 }

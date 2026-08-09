@@ -1,12 +1,14 @@
 package com.patil.gbg.entities;
+
 import jakarta.persistence.*;
 import lombok.Data;
-import org.hibernate.annotations.ColumnDefault;
+import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 
 @Entity
 @Data
+@NoArgsConstructor
 @Table(name = "splits")
 public class Split {
 
@@ -20,14 +22,11 @@ public class Split {
     @JoinColumn(name = "expense_id", nullable = false)
     private Expense expense;
 
-    @Column(name = "user_id", nullable = false)
-    private Long userId; // Foreign Key to User
+    // Links to for_paid_user_id in splits table -> user_id in users table
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "for_paid_user_id", nullable = false)
+    private User forPaidUser;
 
-    @Column(name = "amount_owed", nullable = false)
-    private BigDecimal amountOwed;
-
-    @Column(name = "is_settled", nullable = false)
-    @ColumnDefault("false")
-    private Boolean isSettled = false;
-
+    @Column(name = "amount", nullable = false, precision = 10, scale = 2)
+    private BigDecimal amount;
 }

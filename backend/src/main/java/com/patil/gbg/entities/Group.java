@@ -19,19 +19,22 @@ public class Group {
     @Column(name = "group_id")
     private UUID id;
 
-    @Column(nullable = false, length = 50)
+    @Column(name = "g_name", nullable = false, length = 50)
     private String name;
 
     @Column(length = 100)
     private String description;
 
-    @Column(nullable = false, length = 50)
+    @Column(name = "group_category", nullable = false, length = 50)
     private String groupCategory;
 
-    @Column(nullable = false)
+    @Column(name = "created_by", nullable = false)
     private Long createdBy;
 
+    @Column(name = "is_deleted", nullable = false)
+    private boolean isDeleted = false;
+
     @CreationTimestamp
-    @Column(nullable = false, updatable = false)
-    private Date created_at;
+    @Column(name = "created_at", nullable = false, updatable = false)
+    private Date createdAt;
 }

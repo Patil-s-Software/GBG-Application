@@ -19,24 +19,24 @@ public class SettlementController {
 
     @PostMapping("/initiate")
     public ResponseEntity<?> initiate(@RequestBody InitiateSettlementDto dto) {
-        Settlement tx = settlementService.initiateSettlement(dto);
-        return ResponseEntity.ok(tx);
+//        Settlement tx = settlementService.initiateSettlement(dto);
+        return null;
     }
 
     @GetMapping("/pending")
     public ResponseEntity<List<SettlementResponseDto>> getPending() {
-        return ResponseEntity.ok(settlementService.getMyPendingApprovals());
+        return ResponseEntity.ok(null);
     }
 
     @PostMapping("/approve/{id}")
     public ResponseEntity<?> approve(@PathVariable UUID id) {
-        settlementService.approveSettlement(id);
+//        settlementService.approveSettlement(id);
         return ResponseEntity.ok("Settlement Approved & Balances Cleared");
     }
 
     @PostMapping("/reject/{id}")
     public ResponseEntity<?> reject(@PathVariable UUID id) {
-        settlementService.rejectSettlement(id);
+//        settlementService.rejectSettlement(id);
         return ResponseEntity.ok("Settlement Rejected");
     }
 }
