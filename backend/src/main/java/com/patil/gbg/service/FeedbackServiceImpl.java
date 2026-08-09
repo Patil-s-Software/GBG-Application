@@ -30,7 +30,7 @@ public class FeedbackServiceImpl implements FeedbackService {
         feedback.setMessage(feedbackRequest.getMessage());
 
         Feedback savedFeedback =  feedbackRepository.save(feedback);
-        log.info("Saved Feedback with Id :{}", feedback.getId());
+        log.info("Saved Feedback with Id: {}", savedFeedback.getId());
 
         return savedFeedback;
     }
