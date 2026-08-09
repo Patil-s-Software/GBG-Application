@@ -28,7 +28,7 @@ public class Feedback {
     private Integer rating;
 
     @NotBlank(message = "Feedback content cannot be blank")
-    @Size(min = 10, max = 1000, message = "Feedback must be between 10 and 1000 characters")
+    @Size(min = 5, max = 1000, message = "Feedback must be between 10 and 1000 characters")
     @Column(nullable = false, length = 1000)
     private String message;
 
