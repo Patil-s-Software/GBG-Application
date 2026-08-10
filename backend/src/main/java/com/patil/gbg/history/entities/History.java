@@ -1,4 +1,4 @@
-package com.patil.gbg.entities;
+package com.patil.gbg.history.entities;
 
 import jakarta.persistence.*;
 import lombok.Data;

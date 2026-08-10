@@ -9,6 +9,7 @@ import com.patil.gbg.entities.Split;
 import com.patil.gbg.entities.User;
 import com.patil.gbg.enums.ExpenseCategory;
 import com.patil.gbg.exceptions.ResourceNotFoundException;
+import com.patil.gbg.expense.dto.ExpenseSplitDto;
 import com.patil.gbg.expense.repository.ExpenseRepository;
 import com.patil.gbg.repository.GroupMemberRepository;
 import com.patil.gbg.repository.GroupRepository;
@@ -53,7 +54,7 @@ public class ExpenseServiceImpl implements ExpenseService {
         // 3. Extract Emails from Split List
         List<String> splitEmails = expenseRequest.getSplits()
                 .stream()
-                .map(SplitDTO::getEmailId)
+                .map(ExpenseSplitDto::getEmailId)
                 .collect(Collectors.toList());
 
         // 4. Fetch All Users Involved in Splits
@@ -105,7 +106,7 @@ public class ExpenseServiceImpl implements ExpenseService {
         // 8. Create Split Entities
         List<Split> splits = new ArrayList<>();
 
-        for (SplitDTO splitDTO : expenseRequest.getSplits()) {
+        for (ExpenseSplitDto splitDTO : expenseRequest.getSplits()) {
             User borrower = userMap.get(splitDTO.getEmailId());
 
             Split split = new Split();

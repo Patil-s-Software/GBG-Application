@@ -19,7 +19,7 @@ public class ExpenseRequest {
     private String description;
     private BigDecimal amount;
     private UUID groupId;
-    private Long payerId;
+    private String payerEmail;
     private ExpenseCategory expenseCategory;
     private String category;
     private List<ExpenseSplitDto> splits;

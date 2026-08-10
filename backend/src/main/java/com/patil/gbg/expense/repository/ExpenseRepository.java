@@ -7,6 +7,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
@@ -28,4 +29,7 @@ public interface ExpenseRepository extends JpaRepository<Expense, Long> {
             "WHERE gm.user.id = :userId AND e.isDeleted = false " +
             "ORDER BY e.createdAt DESC LIMIT 5")
     List<Expense> findRecentActivityForUser(@Param("userId") Long userId);
+
+    // Fetch a single expense, ensuring it isn't soft-deleted
+    Optional<Expense> findByIdAndIsDeletedFalse(Long id);
 }
