@@ -2,10 +2,10 @@ package com.patil.gbg.util;
 
 import com.patil.gbg.dto.GroupDto;
 import com.patil.gbg.dto.SettlementResponseDto;
-import com.patil.gbg.dto.UserDto;
-import com.patil.gbg.entities.Group;
-import com.patil.gbg.entities.Settlement;
-import com.patil.gbg.entities.User;
+import com.patil.gbg.user.dto.UserDto;
+import com.patil.gbg.group.entities.Group;
+import com.patil.gbg.settlement.entities.Settlement;
+import com.patil.gbg.user.entities.User;
 import org.springframework.stereotype.Component;
 
 @Component

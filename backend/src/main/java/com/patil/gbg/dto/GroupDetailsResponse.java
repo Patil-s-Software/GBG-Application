@@ -1,5 +1,6 @@
 package com.patil.gbg.dto;
 
+import com.patil.gbg.user.dto.UserDto;
 import lombok.Data;
 
 import java.math.BigDecimal;

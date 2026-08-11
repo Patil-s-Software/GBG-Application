@@ -1,5 +1,6 @@
 package com.patil.gbg.repository;
 
+import com.patil.gbg.dashboard.projection.UserAmountMapping;
 import com.patil.gbg.entities.Split;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -54,4 +55,17 @@ public interface SplitRepository extends JpaRepository<Split, Long> {
             "ORDER BY s.id ASC")
     List<Split> findActiveSplitsBetweenUsers(@Param("payerId") Long payerId,
                                              @Param("payeeId") Long payeeId);
+
+
+    // 1. What I owe others (I am the split user, someone else paid the expense)
+    @Query("SELECT e.payer.id as userId, SUM(s.amount) as amount FROM Split s JOIN s.expense e " +
+            "WHERE s.forPaidUser.id = :myId AND e.payer.id != :myId AND e.isDeleted = false " +
+            "GROUP BY e.payer.id")
+    List<UserAmountMapping> getSplitsIOweThem(@Param("myId") Long myId);
+
+    // 2. What others owe me (I paid the expense, they are the split user)
+    @Query("SELECT s.forPaidUser.id as userId, SUM(s.amount) as amount FROM Split s JOIN s.expense e " +
+            "WHERE e.payer.id = :myId AND s.forPaidUser.id != :myId AND e.isDeleted = false " +
+            "GROUP BY s.forPaidUser.id")
+    List<UserAmountMapping> getSplitsTheyOweMe(@Param("myId") Long myId);
 }

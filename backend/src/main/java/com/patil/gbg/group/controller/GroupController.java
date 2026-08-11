@@ -1,0 +1,55 @@
+package com.patil.gbg.group.controller;
+
+import com.patil.gbg.group.dto.GroupRequest;
+import com.patil.gbg.group.dto.GroupResponse;
+import com.patil.gbg.group.service.GroupService;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.UUID;
+
+@RestController
+@RequestMapping("/api/groups")
+public class GroupController {
+
+    private final GroupService groupService;
+
+    public GroupController(GroupService groupService) {
+        this.groupService = groupService;
+    }
+
+    @PostMapping
+    public ResponseEntity<?> createGroup(@RequestBody GroupRequest request) {
+        try {
+            GroupResponse response = groupService.createGroup(request);
+            return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+        }
+    }
+
+    @GetMapping
+    public ResponseEntity<List<GroupResponse>> getMyGroups() {
+        return ResponseEntity.ok(groupService.getMyGroups());
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getGroupById(@PathVariable UUID id) {
+        try {
+            return ResponseEntity.ok(groupService.getGroupById(id));
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
+        }
+    }
+
+    @PostMapping("/{id}/members")
+    public ResponseEntity<?> addMembers(@PathVariable UUID id, @RequestBody List<String> memberEmails) {
+        try {
+            return ResponseEntity.ok(groupService.addMembers(id, memberEmails));
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+        }
+    }
+}

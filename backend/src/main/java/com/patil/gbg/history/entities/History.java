@@ -47,7 +47,7 @@ public class History {
 
     public enum ReferenceType {
         EXPENSE,
-        SETTLEMENT
+        GROUP, SETTLEMENT
     }
 
     public enum Action {

@@ -1,6 +1,6 @@
 package com.patil.gbg.expense.controller;
 
-import com.patil.gbg.entities.Expense;
+import com.patil.gbg.expense.entities.Expense;
 import com.patil.gbg.expense.dto.ExpenseRequest;
 import com.patil.gbg.expense.dto.ExpenseResponse;
 import com.patil.gbg.expense.service.ExpenseService;

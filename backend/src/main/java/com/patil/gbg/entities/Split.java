@@ -1,5 +1,7 @@
 package com.patil.gbg.entities;
 
+import com.patil.gbg.expense.entities.Expense;
+import com.patil.gbg.user.entities.User;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;

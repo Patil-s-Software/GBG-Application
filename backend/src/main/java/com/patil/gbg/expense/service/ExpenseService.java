@@ -2,13 +2,13 @@ package com.patil.gbg.expense.service;
 
 import com.patil.gbg.expense.dto.ExpenseRequest;
 import com.patil.gbg.expense.dto.ExpenseSplitDto;
-import com.patil.gbg.entities.Expense;
+import com.patil.gbg.expense.entities.Expense;
 import com.patil.gbg.entities.Split;
-import com.patil.gbg.entities.User;
+import com.patil.gbg.user.entities.User;
 import com.patil.gbg.expense.repository.ExpenseRepository;
 import com.patil.gbg.history.entities.History;
 import com.patil.gbg.history.service.HistoryService;
-import com.patil.gbg.repository.UserRepository;
+import com.patil.gbg.user.repository.UserRepository;
 import com.patil.gbg.util.LoggedInUserProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

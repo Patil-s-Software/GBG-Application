@@ -1,6 +1,6 @@
 package com.patil.gbg.expense.dto;
 
-import com.patil.gbg.entities.Expense;
+import com.patil.gbg.expense.entities.Expense;
 import com.patil.gbg.enums.ExpenseCategory;
 import lombok.Builder;
 import lombok.Data;
