@@ -49,7 +49,7 @@ public class GroupResponse {
                 .id(group.getId())
                 .name(group.getName())
                 .description(group.getDescription())
-                .groupCategory(group.getGroupCategory())
+                .groupCategory(String.valueOf(group.getGroupCategory()))
                 .createdAt(group.getCreatedAt())
                 .members(memberDtos)
                 .build();

@@ -1,5 +1,6 @@
 package com.patil.gbg.expense.controller;
 
+import com.patil.gbg.expense.dto.BulkExpenseRequest;
 import com.patil.gbg.expense.entities.Expense;
 import com.patil.gbg.expense.dto.ExpenseRequest;
 import com.patil.gbg.expense.dto.ExpenseResponse;
@@ -7,6 +8,9 @@ import com.patil.gbg.expense.service.ExpenseService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/expenses")
@@ -58,6 +62,32 @@ public class ExpenseController {
             expenseService.deleteExpense(id);
             return ResponseEntity.ok("Expense deleted successfully.");
         } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+        }
+    }
+
+    // 5. Bulk upload
+
+    @PostMapping("/bulk")
+    public ResponseEntity<?> createBulkExpenses(@RequestBody BulkExpenseRequest bulkRequest) {
+        try {
+            // Basic validation to prevent empty arrays
+            if (bulkRequest.getExpenses() == null || bulkRequest.getExpenses().isEmpty()) {
+                return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Expense list cannot be empty");
+            }
+
+            List<Expense> newExpenses = expenseService.createBulkExpenses(bulkRequest);
+
+            // Map the saved entities back to your response DTOs
+            List<ExpenseResponse> responseList = newExpenses.stream()
+                    .map(ExpenseResponse::fromEntity)
+                    .collect(Collectors.toList());
+
+            return ResponseEntity.status(HttpStatus.CREATED).body(responseList);
+
+        } catch (RuntimeException e) {
+            // If ANY expense in the array fails, the whole transaction rolls back
+            // and this single error message is sent back to React.
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
         }
     }

@@ -4,6 +4,7 @@ import lombok.Builder;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -13,6 +14,7 @@ public class DashboardResponse {
     private GlobalSummary globalSummary;
     private List<FriendBalance> friendBalances;
     private List<GroupActivity> groupActivity;
+    private List<ActivityDto> recentActivity;
 
     @Data
     @Builder
@@ -39,5 +41,18 @@ public class DashboardResponse {
         private String groupName;
         private Long expenseCount;
         private BigDecimal totalSpent;
+    }
+
+    @Data
+    @Builder
+    public static class ActivityDto {
+        private Long id;
+        private String type;        // 'GROUP', 'EXPENSE', 'SETTLEMENT'
+        private String action;      // 'CREATED', 'UPDATED', 'DELETED'
+        private String status;      // 'PENDING', 'APPROVED', 'REJECTED'
+        private String groupName;
+        private BigDecimal amount;
+        private LocalDateTime timestamp;
+        private String description;
     }
 }

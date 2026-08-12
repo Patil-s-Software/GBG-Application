@@ -1,15 +1,18 @@
 package com.patil.gbg.expense.entities;
 
 import com.patil.gbg.entities.Split;
+import com.patil.gbg.enums.MainCategory;
+import com.patil.gbg.enums.SubCategory;
 import com.patil.gbg.user.entities.User;
-import com.patil.gbg.enums.ExpenseCategory;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
 
 import java.math.BigDecimal;
+import java.sql.Types;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Date;
@@ -28,6 +31,7 @@ public class Expense {
     @Column(name = "expense_id")
     private Long id;
 
+    @JdbcTypeCode(Types.VARCHAR) // Tells Hibernate to use VARCHAR(36)
     @Column(name = "group_id", nullable = true)
     private UUID groupId;
 
@@ -48,15 +52,8 @@ public class Expense {
     @Column(name = "is_deleted", nullable = false)
     private boolean isDeleted = false;
 
-    @Column(name = "category")
-    private String typeCategory;
-
     @Column(nullable = false)
     private String description;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "expense_category", nullable = false)
-    private ExpenseCategory expenseCategory;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
@@ -64,6 +61,18 @@ public class Expense {
 
     @OneToMany(mappedBy = "expense", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Split> splits = new ArrayList<>();
+
+    // --- New Hierarchical Categories ---
+    @Enumerated(EnumType.STRING)
+    @Column(name = "main_category", nullable = false, length = 50)
+    private MainCategory mainCategory;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "sub_category", nullable = false, length = 50)
+    private SubCategory subCategory;
+
+    @Column(name = "receipt_items", columnDefinition = "TEXT")
+    private String receiptItems;
 
     @Column(name = "created_by", nullable = false)
     private Long createdBy;

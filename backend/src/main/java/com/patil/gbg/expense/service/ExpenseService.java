@@ -1,5 +1,6 @@
 package com.patil.gbg.expense.service;
 
+import com.patil.gbg.expense.dto.BulkExpenseRequest;
 import com.patil.gbg.expense.dto.ExpenseRequest;
 import com.patil.gbg.expense.dto.ExpenseSplitDto;
 import com.patil.gbg.expense.entities.Expense;
@@ -15,7 +16,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class ExpenseService {
@@ -31,36 +34,60 @@ public class ExpenseService {
     }
 
     // ========================================================================
-    // 1. CREATE EXPENSE
+    // 1. CREATE EXPENSE (Single)
     // ========================================================================
     @Transactional
     public Expense createExpense(ExpenseRequest request) {
-        // Backend handles the creator securely via the login token
         Long currentUserId = LoggedInUserProvider.getUserId();
-        User creator = fetchUserOrElseThrow(currentUserId, "Creator");
 
-        // Fetch payer by the email sent from the frontend
-        User payer = fetchUserByEmailOrElseThrow(request.getPayerEmail(), "Payer");
+        // Use the shared core logic to save
+        Expense savedExpense = saveExpenseCore(request, currentUserId);
 
-        validateSplitAmounts(request.getSplits(), request.getAmount());
-
-        Expense expense = new Expense();
-        expense.setCreator(creator);
-        expense.setCreatedBy(currentUserId);
-        expense.setTime(LocalDateTime.now());
-
-        updateExpenseFields(expense, request, payer, currentUserId);
-        buildAndAttachSplits(expense, request.getSplits());
-
-        Expense savedExpense = expenseRepository.save(expense);
-
-        historyService.logAction(savedExpense.getGroupId(), History.ReferenceType.EXPENSE, savedExpense.getId(), History.Action.CREATED, savedExpense.getAmount());
+        historyService.logAction(
+                savedExpense.getGroupId(),
+                History.ReferenceType.EXPENSE,
+                savedExpense.getId(),
+                History.Action.CREATED,
+                savedExpense.getAmount()
+        );
 
         return savedExpense;
     }
 
     // ========================================================================
-    // 2. UPDATE EXPENSE
+    // 2. CREATE BULK EXPENSES (Forced Separation / Mixed Bills)
+    // ========================================================================
+    @Transactional
+    public List<Expense> createBulkExpenses(BulkExpenseRequest bulkRequest) {
+        Long currentUserId = LoggedInUserProvider.getUserId();
+        List<Expense> savedExpenses = new ArrayList<>();
+        BigDecimal totalAmount = BigDecimal.ZERO;
+        UUID groupId = null;
+
+        for (ExpenseRequest request : bulkRequest.getExpenses()) {
+            Expense savedExpense = saveExpenseCore(request, currentUserId);
+            savedExpenses.add(savedExpense);
+
+            totalAmount = totalAmount.add(savedExpense.getAmount());
+            if (groupId == null) {
+                groupId = savedExpense.getGroupId();
+            }
+        }
+
+        // Log one clean history event for the entire mixed bill
+        historyService.logAction(
+                groupId,
+                History.ReferenceType.EXPENSE,
+                null, // Null reference ID because this represents multiple rows
+                History.Action.CREATED,
+                totalAmount
+        );
+
+        return savedExpenses;
+    }
+
+    // ========================================================================
+    // 3. UPDATE EXPENSE
     // ========================================================================
     @Transactional
     public Expense updateExpense(Long expenseId, ExpenseRequest request) {
@@ -74,10 +101,10 @@ public class ExpenseService {
 
         validateSplitAmounts(request.getSplits(), request.getAmount());
 
-        // Update basic fields
+        // Update basic fields (now includes Main/Sub categories)
         updateExpenseFields(expense, request, payer, currentUserId);
 
-        // Magic of Hibernate: clearing the list will delete old splits due to orphanRemoval=true
+        // Clear and rebuild splits
         expense.getSplits().clear();
 
         // Attach the new splits
@@ -91,7 +118,7 @@ public class ExpenseService {
     }
 
     // ========================================================================
-    // 3. DELETE EXPENSE (Soft Delete)
+    // 4. DELETE EXPENSE (Soft Delete)
     // ========================================================================
     @Transactional
     public void deleteExpense(Long expenseId) {
@@ -106,7 +133,7 @@ public class ExpenseService {
     }
 
     // ========================================================================
-    // 4. GET SINGLE EXPENSE
+    // 5. GET SINGLE EXPENSE
     // ========================================================================
     @Transactional(readOnly = true)
     public Expense getExpenseById(Long expenseId) {
@@ -118,24 +145,22 @@ public class ExpenseService {
     // REUSABLE HELPER METHODS
     // ========================================================================
 
-    private User fetchUserOrElseThrow(Long userId, String roleName) {
-        return userRepository.findById(userId)
-                .orElseThrow(() -> new RuntimeException(roleName + " not found with ID: " + userId));
-    }
+    private Expense saveExpenseCore(ExpenseRequest request, Long currentUserId) {
+        User creator = fetchUserOrElseThrow(currentUserId, "Creator");
+        User payer = fetchUserByEmailOrElseThrow(request.getPayerEmail(), "Payer");
 
-    private User fetchUserByEmailOrElseThrow(String email, String roleName) {
-        return userRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException(roleName + " not found with email: " + email));
-    }
+        validateSplitAmounts(request.getSplits(), request.getAmount());
 
-    private void validateSplitAmounts(List<ExpenseSplitDto> splits, BigDecimal totalAmount) {
-        BigDecimal totalSplitAmount = splits.stream()
-                .map(ExpenseSplitDto::getAmount)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        Expense expense = new Expense();
+        expense.setCreator(creator);
+        expense.setCreatedBy(currentUserId);
+        expense.setTime(LocalDateTime.now());
 
-        if (totalSplitAmount.subtract(totalAmount).abs().compareTo(new BigDecimal("0.10")) > 0) {
-            throw new RuntimeException("The split amounts do not add up to the total expense amount.");
-        }
+        // Delegate field setting to keep logic unified between Create and Update
+        updateExpenseFields(expense, request, payer, currentUserId);
+        buildAndAttachSplits(expense, request.getSplits());
+
+        return expenseRepository.save(expense);
     }
 
     private void updateExpenseFields(Expense expense, ExpenseRequest request, User payer, Long currentUserId) {
@@ -144,8 +169,12 @@ public class ExpenseService {
         expense.setGroupId(request.getGroupId());
         expense.setPayer(payer);
         expense.setUpdatedBy(currentUserId);
-        expense.setExpenseCategory(request.getExpenseCategory());
-        expense.setTypeCategory(request.getCategory());
+
+        // Replaced old categories with the new hierarchical approach
+        expense.setMainCategory(request.getMainCategory());
+        expense.setSubCategory(request.getSubCategory());
+        expense.setReceiptItems(request.getReceiptItems());
+
         expense.setDeleted(false);
     }
 
@@ -164,6 +193,26 @@ public class ExpenseService {
             split.setAmount(splitDto.getAmount());
 
             expense.getSplits().add(split);
+        }
+    }
+
+    private User fetchUserOrElseThrow(Long userId, String roleName) {
+        return userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException(roleName + " not found with ID: " + userId));
+    }
+
+    private User fetchUserByEmailOrElseThrow(String email, String roleName) {
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException(roleName + " not found with email: " + email));
+    }
+
+    private void validateSplitAmounts(List<ExpenseSplitDto> splits, BigDecimal totalAmount) {
+        BigDecimal totalSplitAmount = splits.stream()
+                .map(ExpenseSplitDto::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        if (totalSplitAmount.subtract(totalAmount).abs().compareTo(new BigDecimal("0.10")) > 0) {
+            throw new RuntimeException("The split amounts do not add up to the total expense amount.");
         }
     }
 }

@@ -14,42 +14,38 @@ const formatTimeAgo = (dateString) => {
     return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); 
 };
 
-const getActivityVisuals = (type, status) => {
+// --- UPDATED: Maps perfectly to the new backend History.ReferenceType ---
+const getActivityVisuals = (type, action, status) => {
+    if (type === 'GROUP') {
+        return {
+            icon: 'bi-people',
+            bgClass: 'bg-info-subtle',
+            textClass: 'text-info-emphasis',
+            title: action === 'CREATED' ? 'Group Created' : 'Group Updated'
+        };
+    }
+
     if (type === 'EXPENSE') {
         return {
-            icon: 'bi-receipt',
-            bgClass: 'bg-primary-subtle',
-            textClass: 'text-primary',
-            title: 'New Expense'
+            icon: action === 'DELETED' ? 'bi-trash' : 'bi-receipt',
+            bgClass: action === 'DELETED' ? 'bg-secondary-subtle' : 'bg-primary-subtle',
+            textClass: action === 'DELETED' ? 'text-secondary' : 'text-primary',
+            title: action === 'DELETED' ? 'Expense Deleted' : 'New Expense'
         };
     }
 
     if (type === 'SETTLEMENT') {
         switch (status) {
             case 'PENDING':
-                return {
-                    icon: 'bi-hourglass-split',
-                    bgClass: 'bg-warning-subtle',
-                    textClass: 'text-warning-emphasis',
-                    title: 'Settlement Pending'
-                };
+                return { icon: 'bi-hourglass-split', bgClass: 'bg-warning-subtle', textClass: 'text-warning-emphasis', title: 'Settlement Pending' };
             case 'REJECTED':
-                return {
-                    icon: 'bi-x-circle-fill',
-                    bgClass: 'bg-danger-subtle',
-                    textClass: 'text-danger',
-                    title: 'Settlement Rejected'
-                };
+                return { icon: 'bi-x-circle-fill', bgClass: 'bg-danger-subtle', textClass: 'text-danger', title: 'Settlement Rejected' };
             case 'APPROVED':
             default:
-                return {
-                    icon: 'bi-check-circle-fill',
-                    bgClass: 'bg-success-subtle',
-                    textClass: 'text-success',
-                    title: 'Settled Up'
-                };
+                return { icon: 'bi-check-circle-fill', bgClass: 'bg-success-subtle', textClass: 'text-success', title: 'Settled Up' };
         }
     }
+    
     return { icon: 'bi-info-circle', bgClass: 'bg-secondary-subtle', textClass: 'text-secondary', title: 'Activity' };
 };
 
@@ -74,7 +70,8 @@ const ActivityFeed = ({ activities }) => {
                         <div className="position-absolute h-100 border-start" style={{ left: '1.25rem', top: '1rem', zIndex: 0, borderColor: '#e9ecef' }}></div>
 
                         {activities.map((activity, index) => {
-                            const visual = getActivityVisuals(activity.type, activity.status);
+                            // Passing activity.action to handle CREATED vs DELETED
+                            const visual = getActivityVisuals(activity.type, activity.action, activity.status);
                             const isLast = index === activities.length - 1;
 
                             return (
@@ -87,7 +84,6 @@ const ActivityFeed = ({ activities }) => {
 
                                     <div className="ms-3 flex-grow-1 pt-1">
                                         <div className="d-flex justify-content-between align-items-start mb-1">
-                                            {/* Left Side: Title and Group */}
                                             <div>
                                                 <span className="fw-bold text-body d-block" style={{ fontSize: '0.9rem' }}>
                                                     {visual.title}
@@ -97,12 +93,13 @@ const ActivityFeed = ({ activities }) => {
                                                 </span>
                                             </div>
                                             
-                                            {/* Right Side: Amount and Time */}
                                             <div className="text-end">
-                                                {/* Added Amount Display Here */}
-                                                <span className="d-block fw-bold text-body mb-1">
-                                                    ₹{activity.amount}
-                                                </span>
+                                                {/* Only show amount if it's greater than 0 (e.g., ignore Group Creations) */}
+                                                {activity.amount > 0 && (
+                                                    <span className={`d-block fw-bold mb-1 ${activity.action === 'DELETED' ? 'text-decoration-line-through text-muted' : 'text-body'}`}>
+                                                        ₹{activity.amount}
+                                                    </span>
+                                                )}
                                                 <small className="text-muted fw-medium text-nowrap" style={{ fontSize: '0.75rem' }}>
                                                     {formatTimeAgo(activity.timestamp)}
                                                 </small>
@@ -117,7 +114,6 @@ const ActivityFeed = ({ activities }) => {
                         })}
                     </div>
                 )}
-                {/* --- View More Link --- */}
             {activities?.length > 0 && (
                 <div className="card-footer bg-body border-0 text-center pb-4 pt-2">
                     <a href="/activity" className="text-decoration-none fw-medium text-primary">

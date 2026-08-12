@@ -1,10 +1,13 @@
 package com.patil.gbg.group.entities;
 
+import com.patil.gbg.enums.GroupCategory;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
 
+import java.sql.Types;
 import java.util.Date;
 import java.util.UUID;
 
@@ -16,6 +19,7 @@ public class Group {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
+    @JdbcTypeCode(Types.VARCHAR)
     @Column(name = "group_id")
     private UUID id;
 
@@ -25,8 +29,9 @@ public class Group {
     @Column(length = 100)
     private String description;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "group_category", nullable = false, length = 50)
-    private String groupCategory;
+    private GroupCategory groupCategory;
 
     @Column(name = "created_by", nullable = false)
     private Long createdBy;

@@ -1,5 +1,6 @@
 package com.patil.gbg.group.service;
 
+import com.patil.gbg.enums.GroupCategory;
 import com.patil.gbg.user.entities.User;
 import com.patil.gbg.group.dto.GroupRequest;
 import com.patil.gbg.group.dto.GroupResponse;
@@ -50,7 +51,7 @@ public class GroupService {
         Group group = new Group();
         group.setName(request.getName());
         group.setDescription(request.getDescription());
-        group.setGroupCategory(request.getGroupCategory());
+        group.setGroupCategory(GroupCategory.valueOf(request.getGroupCategory()));
         group.setCreatedBy(currentUserId);
         Group savedGroup = groupRepository.save(group);
 

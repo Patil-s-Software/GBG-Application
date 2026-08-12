@@ -2,6 +2,7 @@ package com.patil.gbg.util;
 
 import com.patil.gbg.dto.GroupDto;
 import com.patil.gbg.dto.SettlementResponseDto;
+import com.patil.gbg.enums.GroupCategory;
 import com.patil.gbg.user.dto.UserDto;
 import com.patil.gbg.group.entities.Group;
 import com.patil.gbg.settlement.entities.Settlement;
@@ -42,7 +43,7 @@ public class ConvertDto {
         GroupDto dto = new GroupDto();
         dto.setGroupName(group.getName());
         dto.setGroupDescription(group.getDescription());
-        dto.setGroupCategory(group.getGroupCategory());
+        dto.setGroupCategory(String.valueOf(group.getGroupCategory()));
 
         return dto;
     }
@@ -52,7 +53,7 @@ public class ConvertDto {
         Group group = new Group();
         group.setName(dto.getGroupName());
         group.setDescription(dto.getGroupDescription());
-        group.setGroupCategory(dto.getGroupCategory());
+        group.setGroupCategory(GroupCategory.valueOf(dto.getGroupCategory()));
         group.setCreatedBy(createdBy);
 
         return group;

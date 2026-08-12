@@ -27,7 +27,7 @@ const PendingApprovals = ({ onRefresh }) => {
         try {
             setError(null);
 
-            await api.post(`/api/settle/${action}/${id}`);
+            await api.post(`/api/settlements/${action}/${id}`);
 
             // Remove immediately
             setRequests(prev => prev.filter(req => req.id !== id));

@@ -1,9 +1,7 @@
 package com.patil.gbg.expense.dto;
 
-import com.patil.gbg.dto.SplitDTO;
-import com.patil.gbg.enums.ExpenseCategory;
-import jakarta.validation.Valid;
-import jakarta.validation.constraints.*;
+import com.patil.gbg.enums.MainCategory;
+import com.patil.gbg.enums.SubCategory;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -20,7 +18,10 @@ public class ExpenseRequest {
     private BigDecimal amount;
     private UUID groupId;
     private String payerEmail;
-    private ExpenseCategory expenseCategory;
-    private String category;
+
+    private MainCategory mainCategory;
+    private SubCategory subCategory;
+    private String receiptItems;       // e.g., "Aata, Tomato, Soap"
+
     private List<ExpenseSplitDto> splits;
 }

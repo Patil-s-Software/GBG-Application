@@ -29,7 +29,7 @@ const SettleUpModal = ({ show, onHide, friend, onSuccess }) => {
 
         try {
             // Call Backend Initiate API
-            await api.post('/api/settle/initiate', {
+            await api.post('/api/settlements/', {
                 payeeId: friend.userId,
                 mode: 'CASH',
                 note: note

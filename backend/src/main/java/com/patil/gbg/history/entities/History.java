@@ -4,8 +4,10 @@ import jakarta.persistence.*;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
 
 import java.math.BigDecimal;
+import java.sql.Types;
 import java.time.LocalDateTime;
 import java.util.UUID;
 
@@ -20,6 +22,7 @@ public class History {
     @Column(name = "id")
     private Long id;
 
+    @JdbcTypeCode(Types.VARCHAR)
     @Column(name = "group_id", nullable = true)
     private UUID groupId;
 
