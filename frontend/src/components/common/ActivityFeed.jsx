@@ -26,27 +26,65 @@ const getActivityVisuals = (type, action, status) => {
     }
 
     if (type === 'EXPENSE') {
-        return {
-            icon: action === 'DELETED' ? 'bi-trash' : 'bi-receipt',
-            bgClass: action === 'DELETED' ? 'bg-secondary-subtle' : 'bg-primary-subtle',
-            textClass: action === 'DELETED' ? 'text-secondary' : 'text-primary',
-            title: action === 'DELETED' ? 'Expense Deleted' : 'New Expense'
-        };
+        switch (action) {
+            case 'DELETED':
+                return { 
+                    icon: 'bi-trash', 
+                    bgClass: 'bg-secondary-subtle', 
+                    textClass: 'text-secondary', 
+                    title: 'Expense Deleted' 
+                };
+            case 'UPDATED':
+                return { 
+                    icon: 'bi-pencil-square', 
+                    bgClass: 'bg-warning-subtle', 
+                    textClass: 'text-warning-emphasis', 
+                    title: 'Expense Updated' 
+                };
+            case 'CREATED':
+            default:
+                return { 
+                    icon: 'bi-receipt', 
+                    bgClass: 'bg-primary-subtle', 
+                    textClass: 'text-primary', 
+                    title: 'New Expense' 
+                };
+        }
     }
 
     if (type === 'SETTLEMENT') {
         switch (status) {
             case 'PENDING':
-                return { icon: 'bi-hourglass-split', bgClass: 'bg-warning-subtle', textClass: 'text-warning-emphasis', title: 'Settlement Pending' };
+                return { 
+                    icon: 'bi-hourglass-split', 
+                    bgClass: 'bg-warning-subtle', 
+                    textClass: 'text-warning-emphasis', 
+                    title: 'Settlement Pending' 
+                };
             case 'REJECTED':
-                return { icon: 'bi-x-circle-fill', bgClass: 'bg-danger-subtle', textClass: 'text-danger', title: 'Settlement Rejected' };
+                return { 
+                    icon: 'bi-x-circle-fill', 
+                    bgClass: 'bg-danger-subtle', 
+                    textClass: 'text-danger', 
+                    title: 'Settlement Rejected' 
+                };
             case 'APPROVED':
             default:
-                return { icon: 'bi-check-circle-fill', bgClass: 'bg-success-subtle', textClass: 'text-success', title: 'Settled Up' };
+                return { 
+                    icon: 'bi-check-circle-fill', 
+                    bgClass: 'bg-success-subtle', 
+                    textClass: 'text-success', 
+                    title: 'Settled Up' 
+                };
         }
     }
     
-    return { icon: 'bi-info-circle', bgClass: 'bg-secondary-subtle', textClass: 'text-secondary', title: 'Activity' };
+    return { 
+        icon: 'bi-info-circle', 
+        bgClass: 'bg-secondary-subtle', 
+        textClass: 'text-secondary', 
+        title: 'Activity' 
+    };
 };
 
 const ActivityFeed = ({ activities }) => {

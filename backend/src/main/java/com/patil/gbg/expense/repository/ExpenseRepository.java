@@ -2,6 +2,8 @@ package com.patil.gbg.expense.repository;
 
 import com.patil.gbg.dashboard.projection.GroupActivityMapping;
 import com.patil.gbg.expense.entities.Expense;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -37,10 +39,17 @@ public interface ExpenseRepository extends JpaRepository<Expense, Long> {
 
     // Group Activity tracking (Counts expenses and sums amounts grouped by Group)
     // Only includes groups where the user is active (payer, creator, or in splits)
-    @Query("SELECT e.groupId as groupId, g.name as groupName, COUNT(e) as expenseCount, SUM(e.amount) as totalSpent " +
+    @Query("SELECT e.groupId as groupId, " +
+            "g.name as groupName, " +
+            "g.groupCategory as category, " + // FIXED: matches your entity field name
+            "0L as memberCount, " +           // SAFE FALLBACK: Group entity has no member mapping
+            "COUNT(e) as expenseCount, " +
+            "SUM(e.amount) as totalSpent " +
             "FROM Expense e JOIN Group g ON e.groupId = g.id " +
             "WHERE e.groupId IS NOT NULL AND e.time >= :sinceDate AND e.isDeleted = false " +
             "AND (e.payer.id = :userId OR e.creator.id = :userId OR EXISTS (SELECT 1 FROM Split s WHERE s.expense = e AND s.forPaidUser.id = :userId)) " +
-            "GROUP BY e.groupId, g.name")
+            "GROUP BY e.groupId, g.name, g.groupCategory") // Must group by the selected fields
     List<GroupActivityMapping> getGroupActivityForUserSince(@Param("userId") Long userId, @Param("sinceDate") java.time.LocalDateTime sinceDate);
+
+    Page<Expense> findByGroupIdAndIsDeletedFalseOrderByTimeDesc(UUID groupId, Pageable pageable);
 }

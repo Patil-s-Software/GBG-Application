@@ -41,6 +41,8 @@ public class DashboardResponse {
         private String groupName;
         private Long expenseCount;
         private BigDecimal totalSpent;
+        private String category;
+        private Integer memberCount;
     }
 
     @Data

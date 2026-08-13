@@ -33,8 +33,8 @@ public class History {
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal amount;
 
-    // Holds the primary key ID of either the Expense or the Settlement
-    @Column(name = "id_ref_type", nullable = false)
+    // Holds the primary key ID of either the Expense or the Settlement and null for Group
+    @Column(name = "id_ref_type", nullable = true)
     private Long idRefType;
 
     @Enumerated(EnumType.STRING)

@@ -8,4 +8,6 @@ public interface GroupActivityMapping {
     String getGroupName();
     Long getExpenseCount();
     BigDecimal getTotalSpent();
+    String getCategory();
+    Integer getMemberCount();
 }

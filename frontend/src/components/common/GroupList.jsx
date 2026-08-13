@@ -11,7 +11,6 @@ const GroupList = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  // ---------------- LOAD GROUPS ----------------
   useEffect(() => {
     loadGroups();
   }, []);
@@ -29,11 +28,10 @@ const GroupList = () => {
     }
   };
 
-  // ---------------- CREATE GROUP ----------------
   const handleCreateGroup = async (newGroupData) => {
     try {
       await addGroup(newGroupData);
-      await loadGroups(); // reload from backend (source of truth)
+      await loadGroups(); 
       setIsModalOpen(false);
     } catch (err) {
       console.error(err);
@@ -41,21 +39,23 @@ const GroupList = () => {
     }
   };
 
-  // ---------------- ICON ----------------
+  // Fixed to match the uppercase enums from your Java backend
   const getIcon = (category) => {
-    switch (category) {
-      case "Trip":
-        return "✈️";
-      case "Home":
-        return "🏠";
-      case "Couple":
-        return "❤️";
-      default:
-        return "📄";
+    const cat = category ? category.toUpperCase() : 'OTHER';
+    switch (cat) {
+        case 'TRIP': return '✈️';
+        case 'HOME': return '🏠';
+        case 'FLATMATES': return '🛋️';
+        case 'HOSTEL_AND_PG': return '🏢';
+        case 'COUPLE': return '❤️';
+        case 'COLLEAGUES': return '💼';
+        case 'SPORTS_AND_CLUBS': return '⚽';
+        case 'FESTIVAL': return '🎇';
+        case 'OTHER': return '📄';
+        default: return '👥';
     }
   };
 
-  // ---------------- STATES ----------------
   if (loading) {
     return (
       <div className="container-fluid py-5 text-center">
@@ -76,9 +76,8 @@ const GroupList = () => {
     );
   }
 
-  // ---------------- UI ----------------
   return (
-    <div className="container-fluid py-4">
+    <div className="container-fluid py-4 animate-fade-in">
       {/* Header Section */}
       <div className="d-flex justify-content-between align-items-center mb-4">
         <div>
@@ -117,14 +116,15 @@ const GroupList = () => {
                       className="bg-body-tertiary rounded-3 d-flex align-items-center justify-content-center fs-4"
                       style={{ width: "48px", height: "48px" }}
                     >
-                      {getIcon(group.groupCategory)}
+                      {getIcon(group.category)}
                     </div>
                     <div>
-                      <h5 className="card-title fw-bold mb-0">
-                        {group.groupName}
+                      {/* Fixed mapped variables: group.name and group.category */}
+                      <h5 className="card-title fw-bold mb-0 text-capitalize">
+                        {group.name}
                       </h5>
-                      <small className="text-muted">
-                        {group.groupCategory}
+                      <small className="text-muted text-capitalize">
+                        {group.category ? group.category.replace(/_/g, ' ').toLowerCase() : 'Group'}
                       </small>
                     </div>
                   </div>
@@ -135,10 +135,10 @@ const GroupList = () => {
                 <div className="d-flex justify-content-between align-items-center">
                   <small className="text-muted">
                     <i className="bi bi-people me-1"></i>{" "}
-                    {group.members || 1} people
+                    {group.memberCount || (group.members ? group.members.length : 1)} members
                   </small>
 
-                  {group.balance === 0 ? (
+                  {group.balance === 0 || !group.balance ? (
                     <span className="badge bg-secondary-subtle text-secondary-emphasis rounded-pill px-3">
                       Settled
                     </span>
@@ -169,7 +169,6 @@ const GroupList = () => {
         )}
       </div>
 
-      {/* Create Group Modal */}
       <CreateGroupModal
         isOpen={isModalOpen}
         onClose={() => setIsModalOpen(false)}

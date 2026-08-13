@@ -1,9 +1,12 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 
-// --- NEW: Helper to map backend GroupCategories to UI Icons ---
+// Helper to map backend GroupCategories to UI Icons
 const getGroupIcon = (category) => {
-    switch (category) {
+    // Safely uppercase to handle any casing from backend
+    const cat = category ? category.toUpperCase() : 'OTHER';
+    
+    switch (cat) {
         case 'FLATMATES': return 'bi-house-door-fill text-primary';
         case 'HOSTEL_AND_PG': return 'bi-building text-info';
         case 'TRIP': return 'bi-airplane-fill text-success';
@@ -32,54 +35,54 @@ const ActiveGroups = ({ groups, onCreateGroup }) => {
     return (
         <div className="row g-3">
             {groups.map((group) => (
-                <div key={group.id} className="col-md-6 col-lg-4">
+                <div key={group.groupId} className="col-md-6 col-lg-4">
                     <div 
                         className="card h-100 shadow-sm border hover-shadow transition-all" 
                         style={{ cursor: 'pointer' }}
                         onClick={() => navigate(`/groups/${group.id}`)}
                     >
-                        <div className="card-body">
-                            <div className="d-flex justify-content-between align-items-start mb-2">
-                                <h6 className="card-title fw-bold text-truncate mb-0" style={{ maxWidth: '70%' }}>
+                        <div className="card-body d-flex flex-column">
+                            
+                            {/* TOP: Group Name & Category */}
+                            <div className="d-flex justify-content-between align-items-start mb-4">
+                                <h5 className="card-title fw-bold text-truncate mb-0" style={{ maxWidth: '65%' }}>
                                     {group.name}
-                                </h6>
-                                {/* --- UPDATED: Beautiful Enum Rendering --- */}
-                                <span className="badge bg-light text-secondary border d-flex align-items-center gap-1">
+                                </h5>
+                                
+                                <span className="badge bg-light text-secondary border d-flex align-items-center gap-1" style={{ fontSize: '0.75rem' }}>
                                     <i className={getGroupIcon(group.category)}></i>
-                                    {group.category?.replace(/_/g, ' ')}
+                                    {group.category ? group.category.replace(/_/g, ' ') : 'GROUP'}
                                 </span>
                             </div>
                             
-                            <p className="card-text text-muted small mb-3 text-truncate">
-                                {group.description || "No description"}
-                            </p>
-
-                            <div className="d-flex justify-content-between align-items-center pt-2 border-top">
-                                <small className="text-muted">
-                                    <i className="bi bi-people-fill me-1"></i> {group.memberCount} members
-                                </small>
+                            {/* BOTTOM: Member Count & 30-Day Spend */}
+                            <div className="mt-auto d-flex justify-content-between align-items-end pt-3 border-top">
+                                <div className="text-muted small fw-medium">
+                                    <i className="bi bi-people-fill me-1"></i> 
+                                    {/* Fallback to 1 if backend hasn't implemented it yet */}
+                                    {group.memberCount || 1} Members
+                                </div>
                                 
-                                {group.userBalance === 0 ? (
-                                    <span className="badge bg-secondary-subtle text-secondary-emphasis">Settled</span>
-                                ) : group.userBalance > 0 ? (
-                                    <span className="badge bg-success-subtle text-success">
-                                        You get ₹{group.userBalance}
+                                <div className="text-end">
+                                    <small className="text-muted d-block text-uppercase fw-bold mb-1" style={{ fontSize: '0.65rem', letterSpacing: '0.5px' }}>
+                                        Last 30 Days
+                                    </small>
+                                    <span className="fw-bold text-body-emphasis" style={{ fontSize: '1.1rem' }}>
+                                        ₹{group.totalSpent ? group.totalSpent.toLocaleString('en-IN', { minimumFractionDigits: 2 }) : "0.00"}
                                     </span>
-                                ) : (
-                                    <span className="badge bg-danger-subtle text-danger">
-                                        You owe ₹{Math.abs(group.userBalance)}
-                                    </span>
-                                )}
+                                </div>
                             </div>
+
                         </div>
                     </div>
                 </div>
             ))}
             
+            {/* Create New Group Card */}
             <div className="col-md-6 col-lg-4">
                 <div 
                     className="card h-100 d-flex align-items-center justify-content-center bg-body-tertiary text-body-secondary border"
-                    style={{ borderStyle: 'dashed', cursor: 'pointer', minHeight: '140px' }}
+                    style={{ borderStyle: 'dashed', cursor: 'pointer', minHeight: '130px' }}
                     onClick={onCreateGroup}
                 >
                     <div className="text-center">

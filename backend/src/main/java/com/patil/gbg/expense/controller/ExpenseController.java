@@ -1,15 +1,15 @@
 package com.patil.gbg.expense.controller;
 
-import com.patil.gbg.expense.dto.BulkExpenseRequest;
+import com.patil.gbg.expense.dto.*;
 import com.patil.gbg.expense.entities.Expense;
-import com.patil.gbg.expense.dto.ExpenseRequest;
-import com.patil.gbg.expense.dto.ExpenseResponse;
 import com.patil.gbg.expense.service.ExpenseService;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @RestController
@@ -90,5 +90,15 @@ public class ExpenseController {
             // and this single error message is sent back to React.
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
         }
+    }
+
+    @GetMapping("/group/{groupId}")
+    public ResponseEntity<Page<ExpenseDto>> getGroupExpenses(
+            @PathVariable UUID groupId, // Use String if your DB uses Strings for Group IDs
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size) {
+
+        Page<ExpenseDto> expenses = expenseService.getGroupExpenses(groupId, page, size);
+        return ResponseEntity.ok(expenses);
     }
 }

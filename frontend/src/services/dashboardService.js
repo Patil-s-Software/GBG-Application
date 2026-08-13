@@ -28,10 +28,10 @@ export const getDashboardData = async () => {
                 name: group.groupName,
                 // The backend API doesn't return these fields yet, so we provide safe fallbacks
                 // so the ActiveGroups component doesn't crash
-                category: 'OTHER', 
+                category: group.category || 'OTHER',
                 description: `${group.expenseCount} active expenses`,
-                memberCount: 0, 
-                userBalance: 0 
+                memberCount: group.memberCount || 1,
+                totalSpent: group.totalSpent || 0
             })) || [],
 
             // Pass an empty array if the backend doesn't return history yet

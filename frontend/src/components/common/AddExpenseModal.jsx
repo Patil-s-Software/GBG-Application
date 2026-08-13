@@ -1,42 +1,36 @@
 // AddExpenseModal.jsx
 import React, { useState, useEffect } from 'react';
-
 import Modal from './Modal'; 
-
 import GlassCard from './Modal/GlassCard';
 import NeuInput from './Modal/NeuInput';
 import NeuButton from './Modal/NeuButton';
 
 import { useAuth } from '../../context/AuthContext';
 import { Alert } from 'react-bootstrap';
-import api from '../../services/api'; // Added for fetching config categories
+import api from '../../services/api'; 
+import { getExpenseDetails } from '../../services/expenseService'; 
+
 import './AddExpenseModal.css';
 
-const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
+const AddExpenseModal = ({ isOpen, onClose, group, onSubmit, expenseToEdit }) => {
     const { user } = useAuth();
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(null);
 
-    // Dynamic Category Tree from backend (/api/config/init)
     const [categoryTree, setCategoryTree] = useState({});
     
-    // Multi-Item / Mixed Bill State (Enables bulk split submission)
-    // Each item represents a row with its own Main Category, Sub Category, and Amount
     const [expenseItems, setExpenseItems] = useState([
         { mainCategory: '', subCategory: '', amount: '', receiptItems: '' }
     ]);
 
-    // Core Form State
     const [description, setDescription] = useState('');
     const [amount, setAmount] = useState('');
     const [payerId, setPayerId] = useState('');
 
-    // Splitting Logic State
     const [involvedIds, setInvolvedIds] = useState([]);
     const [splitType, setSplitType] = useState('EQUAL'); 
     const [customSplits, setCustomSplits] = useState({}); 
 
-    // Fetch dynamic categories on mount
     useEffect(() => {
         const fetchConfigCategories = async () => {
             try {
@@ -51,33 +45,88 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
         fetchConfigCategories();
     }, []);
 
+    // --- UPDATED & BULLETPROOF POPULATION LOGIC ---
     useEffect(() => {
-        if (isOpen && group && user) {
-            setError(null); 
-            setPayerId(user.email || '');
-            const allMemberIds = (group.members || []).map(m => m.email);
-            setInvolvedIds(allMemberIds);
-            
-            setDescription('');
-            setAmount('');
-            setSplitType('EQUAL');
-            setCustomSplits({});
-            setExpenseItems([
-                { mainCategory: '', subCategory: '', amount: '', receiptItems: '' }
-            ]);
-        }
-    }, [isOpen, group, user]);
+        const loadExpenseData = async () => {
+            if (!isOpen || !group || !user) return;
+            setError(null);
 
-    // Handlers for Multi-Item Mixed Bills
+            if (expenseToEdit) {
+                try {
+                    // Fetch full data
+                    const fullExpense = await getExpenseDetails(expenseToEdit.id);
+                    
+                    setDescription(fullExpense.description || '');
+                    setAmount(fullExpense.amount ? fullExpense.amount.toString() : '');
+                    
+                    // --- 1. Bulletproof Payer Matching ---
+                    // If backend gives email, use it. Otherwise, try to find the member by their name.
+                    if (fullExpense.payerEmail) {
+                        setPayerId(fullExpense.payerEmail.toLowerCase());
+                    } else if (fullExpense.payerName) {
+                        const matchedMember = (group.members || []).find(m => m.full_name === fullExpense.payerName);
+                        setPayerId(matchedMember ? matchedMember.email.toLowerCase() : user.email.toLowerCase());
+                    } else {
+                        setPayerId(user.email.toLowerCase());
+                    }
+
+                    // Populate Breakdown rows
+                    setExpenseItems([{
+                        mainCategory: fullExpense.mainCategory || 'MISCELLANEOUS',
+                        subCategory: fullExpense.subCategory || 'OTHER',
+                        amount: fullExpense.amount ? fullExpense.amount.toString() : '',
+                        receiptItems: fullExpense.receiptItems || ''
+                    }]);
+
+                    // --- 2. Bulletproof Split Matching (Case Insensitive) ---
+                    const splitsToUse = fullExpense.splits || expenseToEdit.splits || [];
+                    
+                    if (splitsToUse && splitsToUse.length > 0) {
+                        // Extract emails safely and convert to lowercase
+                        const splitEmails = splitsToUse
+                            .map(s => (s.email || s.userEmail || '').toLowerCase())
+                            .filter(email => email !== '');
+                            
+                        setInvolvedIds(splitEmails);
+                        
+                        const initialSplits = {};
+                        splitsToUse.forEach(s => {
+                            const key = (s.email || s.userEmail || '').toLowerCase();
+                            if(key) initialSplits[key] = s.amount;
+                        });
+                        
+                        setCustomSplits(initialSplits);
+                        setSplitType('EXACT'); 
+                    } else {
+                        // Safe fallback if splits are entirely missing
+                        setInvolvedIds((group.members || []).map(m => m.email.toLowerCase()));
+                        setSplitType('EQUAL');
+                        setCustomSplits({});
+                    }
+                } catch (err) {
+                    console.error("Failed to load expense details for editing", err);
+                    setError("Failed to load full expense details. Make sure your API is returning the splits correctly.");
+                }
+            } else {
+                // CREATE MODE: Reset form
+                setPayerId(user.email ? user.email.toLowerCase() : '');
+                setInvolvedIds((group.members || []).map(m => m.email.toLowerCase()));
+                setDescription('');
+                setAmount('');
+                setSplitType('EQUAL');
+                setCustomSplits({});
+                setExpenseItems([{ mainCategory: '', subCategory: '', amount: '', receiptItems: '' }]);
+            }
+        };
+
+        loadExpenseData();
+    }, [isOpen, expenseToEdit, group, user]);
+
+    // Handlers
     const handleItemChange = (index, field, value) => {
         const updatedItems = [...expenseItems];
         updatedItems[index][field] = value;
-        
-        // If they change main category, auto-reset subcategory to avoid invalid states
-        if (field === 'mainCategory') {
-            updatedItems[index]['subCategory'] = '';
-        }
-        
+        if (field === 'mainCategory') updatedItems[index]['subCategory'] = '';
         setExpenseItems(updatedItems);
     };
 
@@ -90,7 +139,8 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
         setExpenseItems(expenseItems.filter((_, i) => i !== index));
     };
 
-    const toggleMember = (memberId) => {
+    const toggleMember = (memberEmailRaw) => {
+        const memberId = memberEmailRaw.toLowerCase();
         if (involvedIds.includes(memberId)) {
             setInvolvedIds(involvedIds.filter(id => id !== memberId));
             const newSplits = { ...customSplits };
@@ -101,7 +151,8 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
         }
     };
 
-    const handleSplitChange = (memberId, value) => {
+    const handleSplitChange = (memberEmailRaw, value) => {
+        const memberId = memberEmailRaw.toLowerCase();
         setCustomSplits({
             ...customSplits,
             [memberId]: value
@@ -126,7 +177,6 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
                 userAmount = Number(customSplits[emailId] || 0);
             }
 
-            // FIXED: Changed 'email' to 'email: emailId'
             finalSplits.push({ email: emailId, amount: userAmount });
             currentSum += userAmount;
         });
@@ -163,7 +213,6 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
         if (involvedIds.length === 0) return setError("Select at least one person to split with");
         if (!validateSplits()) return;
 
-        // Validate item rows sum up to total amount if multiple items exist
         if (expenseItems.length > 1) {
             const itemsSum = expenseItems.reduce((acc, item) => acc + (Number(item.amount) || 0), 0);
             if (Math.abs(itemsSum - Number(amount)) > 0.1) {
@@ -175,7 +224,6 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
         try {
             const calculatedSplits = calculateFinalSplits();
 
-            // Check if user added multiple breakdown rows -> Use Bulk API structure
             if (expenseItems.length > 1) {
                 const bulkPayload = {
                     expenses: expenseItems.map(item => ({
@@ -187,14 +235,13 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
                         subCategory: item.subCategory,
                         receiptItems: item.receiptItems,
                         splits: calculatedSplits.map(s => ({
-                            email: s.emailId,
+                            email: s.email,
                             amount: Number(((Number(item.amount) * s.amount) / Number(amount)).toFixed(2))
                         }))
                     }))
                 };
-                await onSubmit(bulkPayload, true); // true flag for bulk
+                await onSubmit(bulkPayload, true); 
             } else {
-                // Single Standard Expense
                 const singleItem = expenseItems[0];
                 await onSubmit({
                     description,
@@ -204,12 +251,14 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
                     mainCategory: singleItem.mainCategory || 'MISCELLANEOUS',
                     subCategory: singleItem.subCategory || 'OTHER',
                     receiptItems: singleItem.receiptItems,
-                    splits: calculatedSplits.map(s => ({ email: s.emailId, amount: s.amount }))
+                    splits: calculatedSplits.map(s => ({ 
+                        email: s.email,
+                        amount: s.amount 
+                    }))
                 }, false);
             }
-            onClose();
         } catch (error) {
-            console.error("Failed to add expense", error);
+            console.error("Failed to save expense", error);
         } finally {
             setLoading(false);
         }
@@ -227,7 +276,7 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
     const mainCategoryKeys = Object.keys(categoryTree);
 
     return (
-        <Modal isOpen={isOpen} onClose={onClose} title="Add New Expense">
+        <Modal isOpen={isOpen} onClose={onClose} title={expenseToEdit ? "Edit Expense" : "Add New Expense"}>
             <GlassCard padding="p-2">
                 <form onSubmit={handleSubmit} className="d-flex flex-column gap-4">
                     
@@ -254,15 +303,15 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
                         onChange={(e) => setAmount(e.target.value)}
                         required
                         min="1"
+                        step="any"
                     />
 
-                    {/* --- DYNAMIC HIERARCHICAL CATEGORY & ITEM SECTIONS --- */}
                     <div className="d-flex flex-column gap-3">
                         <div className="d-flex justify-content-between align-items-center">
                             <label className="text-uppercase fw-semibold mb-0" style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
                                 Categories & Breakdown
                             </label>
-                            {expenseItems.length === 1 && (
+                            {expenseItems.length === 1 && !expenseToEdit && (
                                 <button type="button" className="btn btn-sm btn-outline-primary rounded-pill px-3" onClick={addExpenseItemRow}>
                                     <i className="bi bi-plus-lg me-1"></i> Split into Categories
                                 </button>
@@ -280,7 +329,6 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
                                 )}
 
                                 <div className="row g-2">
-                                    {/* Main Category Dropdown */}
                                     <div className="col-md-6">
                                         <label className="form-label small text-muted">Main Category</label>
                                         <select 
@@ -298,7 +346,6 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
                                         </select>
                                     </div>
 
-                                    {/* Sub Category Dropdown (Cascading) */}
                                     <div className="col-md-6">
                                         <label className="form-label small text-muted">Sub Category</label>
                                         <select 
@@ -329,6 +376,7 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
                                                 value={item.amount}
                                                 onChange={(e) => handleItemChange(index, 'amount', e.target.value)}
                                                 required
+                                                step="any"
                                             />
                                         </div>
                                     </div>
@@ -357,8 +405,8 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
                                 onChange={(e) => setPayerId(e.target.value)}
                             >
                                 {(group.members || []).map(member => (
-                                    <option key={member.email} value={member.email}>
-                                        {member.email === user?.email ? "You" : (member.full_name || member.email)}
+                                    <option key={member.email} value={member.email.toLowerCase()}>
+                                        {member.email.toLowerCase() === user?.email?.toLowerCase() ? "You" : (member.full_name || member.email)}
                                     </option>
                                 ))}
                             </select>
@@ -380,15 +428,15 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
 
                         <div className="d-flex flex-column gap-3">
                             {(group.members || []).map(member => {
-                                const isSelected = involvedIds.includes(member.email);
+                                const memberEmail = (member.email || '').toLowerCase();
+                                const isSelected = involvedIds.includes(memberEmail);
                                 const displayName = member?.full_name ? member.full_name.split(' ')[0] : (member?.email?.split('@')[0] || 'User');
                                 
                                 return (
                                     <div key={member.email} className={`neu-member-card ${isSelected ? 'selected' : ''}`}>
                                         
-                                        {/* TOP ROW: Identity & Checkbox */}
                                         <div 
-                                            onClick={() => toggleMember(member.email)}
+                                            onClick={() => toggleMember(memberEmail)}
                                             className="d-flex align-items-center justify-content-between w-100"
                                             style={{ cursor: 'pointer' }}
                                         >
@@ -411,7 +459,6 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
                                             )}
                                         </div>
                                         
-                                        {/* BOTTOM ROW: Stacked Input */}
                                         {isSelected && splitType !== 'EQUAL' && (
                                             <div 
                                                 className="mt-3 pt-3 d-flex align-items-center justify-content-between" 
@@ -430,8 +477,9 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
                                                         className="neu-input-field w-100 text-end fw-bold"
                                                         style={{ padding: '0', fontSize: '1.05rem', color: 'var(--text-primary)' }}
                                                         placeholder="0"
-                                                        value={customSplits[member.email] || ''}
-                                                        onChange={(e) => handleSplitChange(member.email, e.target.value)}
+                                                        value={customSplits[memberEmail] || ''}
+                                                        onChange={(e) => handleSplitChange(memberEmail, e.target.value)}
+                                                        step="any"
                                                     />
                                                     {splitType === 'PERCENT' && (
                                                         <span className="fw-bold ms-1" style={{ color: 'var(--text-muted)' }}>%</span>
@@ -445,16 +493,17 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit }) => {
                         </div>
 
                         {splitType !== 'EQUAL' && (
-                            <div className={`text-end fw-bold mt-3 ${getRemaining() !== '0.00' ? 'text-danger' : 'text-success'}`} style={{ fontSize: '0.85rem' }}>
+                            <div className={`text-end fw-bold mt-3 ${getRemaining() !== '0.00' && getRemaining() !== '-0.00' && getRemaining() !== 0 ? 'text-danger' : 'text-success'}`} style={{ fontSize: '0.85rem' }}>
                                 {splitType === 'PERCENT' ? `${getRemaining()}% remaining` : `₹ ${getRemaining()} remaining`}
                             </div>
                         )}
                     </div>
 
-                    {/* Footer Actions */}
                     <div className="d-flex justify-content-end gap-3 pt-3 mt-2" style={{ borderTop: '1px solid var(--glass-border)' }}>
-                        <NeuButton type="button" onClick={onClose}>Cancel</NeuButton>
-                        <NeuButton type="submit" variant="primary" isLoading={loading}>Save Expense</NeuButton>
+                        <NeuButton type="button" variant="default" onClick={onClose}>Cancel</NeuButton>
+                        <NeuButton type="submit" variant="primary" isLoading={loading}>
+                            {expenseToEdit ? "Update Expense" : "Save Expense"}
+                        </NeuButton>
                     </div>
                 </form>
             </GlassCard>

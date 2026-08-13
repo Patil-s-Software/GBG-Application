@@ -3,6 +3,7 @@ package com.patil.gbg.group.controller;
 import com.patil.gbg.group.dto.GroupRequest;
 import com.patil.gbg.group.dto.GroupResponse;
 import com.patil.gbg.group.service.GroupService;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/groups")
 public class GroupController {
@@ -23,6 +25,7 @@ public class GroupController {
     @PostMapping
     public ResponseEntity<?> createGroup(@RequestBody GroupRequest request) {
         try {
+            log.info("Received request to create group with data: {}", request);
             GroupResponse response = groupService.createGroup(request);
             return ResponseEntity.status(HttpStatus.CREATED).body(response);
         } catch (RuntimeException e) {

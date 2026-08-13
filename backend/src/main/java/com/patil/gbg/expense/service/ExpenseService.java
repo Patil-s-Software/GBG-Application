@@ -1,8 +1,7 @@
 package com.patil.gbg.expense.service;
 
-import com.patil.gbg.expense.dto.BulkExpenseRequest;
-import com.patil.gbg.expense.dto.ExpenseRequest;
-import com.patil.gbg.expense.dto.ExpenseSplitDto;
+import com.patil.gbg.dto.SplitDto;
+import com.patil.gbg.expense.dto.*;
 import com.patil.gbg.expense.entities.Expense;
 import com.patil.gbg.entities.Split;
 import com.patil.gbg.user.entities.User;
@@ -11,6 +10,9 @@ import com.patil.gbg.history.entities.History;
 import com.patil.gbg.history.service.HistoryService;
 import com.patil.gbg.user.repository.UserRepository;
 import com.patil.gbg.util.LoggedInUserProvider;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +21,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 public class ExpenseService {
@@ -139,6 +142,56 @@ public class ExpenseService {
     public Expense getExpenseById(Long expenseId) {
         return expenseRepository.findByIdAndIsDeletedFalse(expenseId)
                 .orElseThrow(() -> new RuntimeException("Expense not found or deleted"));
+    }
+
+    public Page<ExpenseDto> getGroupExpenses(UUID groupId, int page, int size) {
+        // Create the pagination request
+        Pageable pageable = PageRequest.of(page, size);
+
+        // Fetch from DB
+        Page<Expense> expensePage = expenseRepository.findByGroupIdAndIsDeletedFalseOrderByTimeDesc(groupId, pageable);
+
+        // Map Entity to DTO so the React frontend gets exactly what it needs
+        return expensePage.map(expense -> ExpenseDto.builder()
+                .id(expense.getId())
+                .description(expense.getDescription())
+                .amount(expense.getAmount())
+                .mainCategory(expense.getMainCategory() != null ? expense.getMainCategory().name() : "MISCELLANEOUS")
+                .subCategory(expense.getSubCategory() != null ? expense.getSubCategory().name() : "OTHER")
+                .payerName(expense.getPayer() != null ? expense.getPayer().getFull_name() : "Unknown")
+                .time(expense.getTime())
+                .build()
+        );
+    }
+
+    // --- UPDATED: Fetch Full Expense Details ---
+    public ExpenseDetailsDto getExpenseDetails(Long expenseId) {
+
+        Expense expense = expenseRepository.findByIdAndIsDeletedFalse(expenseId)
+                .orElseThrow(() -> new RuntimeException("Expense not found or deleted"));
+
+        // FIXED: Using getForPaidUser() instead of getUser()
+        List<SplitDto> splitDtos = expense.getSplits().stream().map(split ->
+                SplitDto.builder()
+                        .id(split.getId())
+                        .email(split.getForPaidUser().getEmail())
+                        .userName(split.getForPaidUser().getFull_name())
+                        .amount(split.getAmount())
+                        .build()
+        ).collect(Collectors.toList());
+
+        return ExpenseDetailsDto.builder()
+                .id(expense.getId())
+                .description(expense.getDescription())
+                .amount(expense.getAmount())
+                .mainCategory(expense.getMainCategory() != null ? expense.getMainCategory().name() : "MISCELLANEOUS")
+                .subCategory(expense.getSubCategory() != null ? expense.getSubCategory().name() : "OTHER")
+                .receiptItems(expense.getReceiptItems())
+                .payerName(expense.getPayer() != null ? expense.getPayer().getFull_name() : "Unknown")
+                .creatorName(expense.getCreator() != null ? expense.getCreator().getFull_name() : expense.getPayer().getFull_name())
+                .time(expense.getTime())
+                .splits(splitDtos)
+                .build();
     }
 
     // ========================================================================

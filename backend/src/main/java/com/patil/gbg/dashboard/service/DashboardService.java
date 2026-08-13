@@ -3,6 +3,7 @@ package com.patil.gbg.dashboard.service;
 import com.patil.gbg.dashboard.projection.GroupActivityMapping;
 import com.patil.gbg.dashboard.projection.UserAmountMapping;
 import com.patil.gbg.dashboard.dto.DashboardResponse;
+import com.patil.gbg.group.entities.Group;
 import com.patil.gbg.user.entities.User;
 import com.patil.gbg.expense.repository.ExpenseRepository;
 import com.patil.gbg.settlement.repository.SettlementRepository;
@@ -105,8 +106,8 @@ public class DashboardService {
                         .groupName(g.getGroupName())
                         .expenseCount(g.getExpenseCount())
                         .totalSpent(g.getTotalSpent())
-                        // Note: If you want MemberCount and Category to show in UI,
-                        // you must add them to GroupActivityMapping and map them here.
+                        .category(g.getCategory() != null ? g.getCategory() : "OTHER")
+                        .memberCount(g.getMemberCount() != null ? g.getMemberCount() : 1)
                         .build())
                 .collect(Collectors.toList());
 
@@ -136,7 +137,7 @@ public class DashboardService {
             String gName = "Personal";
             if (h.getGroupId() != null) {
                 gName = groupRepository.findById(h.getGroupId())
-                        .map(group -> group.getName())
+                        .map(Group::getName)
                         .orElse("Unknown Group");
             }
 
