@@ -1,6 +1,7 @@
 package com.patil.gbg.group.service;
 
 import com.patil.gbg.enums.GroupCategory;
+import com.patil.gbg.expense.repository.ExpenseRepository;
 import com.patil.gbg.user.entities.User;
 import com.patil.gbg.group.dto.GroupRequest;
 import com.patil.gbg.group.dto.GroupResponse;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -29,13 +31,15 @@ public class GroupService {
     private final GroupMemberRepository groupMemberRepository;
     private final UserRepository userRepository;
     private final HistoryService historyService;
+    private final ExpenseRepository expenseRepository;
 
     public GroupService(GroupRepository groupRepository, GroupMemberRepository groupMemberRepository,
-                        UserRepository userRepository, HistoryService historyService) {
+                        UserRepository userRepository, HistoryService historyService, ExpenseRepository expenseRepository) {
         this.groupRepository = groupRepository;
         this.groupMemberRepository = groupMemberRepository;
         this.userRepository = userRepository;
         this.historyService = historyService;
+        this.expenseRepository = expenseRepository;
     }
 
     // ========================================================================
@@ -82,7 +86,7 @@ public class GroupService {
 
         historyService.logAction(savedGroup.getId(), History.ReferenceType.GROUP, null, History.Action.CREATED, BigDecimal.ZERO);
 
-        return GroupResponse.build(savedGroup, savedMembers);
+        return GroupResponse.build(savedGroup, savedMembers, BigDecimal.valueOf(0));
     }
 
     // ========================================================================
@@ -96,15 +100,17 @@ public class GroupService {
         // Map each group to a response along with its members
         return groups.stream().map(group -> {
             List<GroupMember> members = groupMemberRepository.findByGroup(group);
-            return GroupResponse.build(group, members);
+            return GroupResponse.build(group, members, BigDecimal.ZERO);
         }).collect(Collectors.toList());
     }
 
     // ========================================================================
     // 3. GET SINGLE GROUP BY ID
     // ========================================================================
+    // Ensure you have ExpenseRepository injected into this service!
+
     @Transactional(readOnly = true)
-    public GroupResponse getGroupById(UUID groupId) {
+    public GroupResponse getGroupById(UUID groupId, Integer months) {
         Long currentUserId = LoggedInUserProvider.getUserId();
         User currentUser = userRepository.findById(currentUserId).orElseThrow();
 
@@ -116,8 +122,25 @@ public class GroupService {
             throw new RuntimeException("You do not have permission to view this group.");
         }
 
+        // --- NEW: Calculate Total Spend based on timeframe ---
+        BigDecimal totalSpent;
+        if (months != null && months > 0) {
+            LocalDateTime sinceDate = LocalDateTime.now().minusMonths(months);
+            totalSpent = expenseRepository.getTotalSpentForGroupSince(groupId, sinceDate);
+        } else {
+            // If months is 0, fetch for all time
+            totalSpent = expenseRepository.getTotalSpentForGroupAllTime(groupId);
+        }
+
+        // Handle null if there are no expenses yet
+        if (totalSpent == null) {
+            totalSpent = BigDecimal.ZERO;
+        }
+
         List<GroupMember> members = groupMemberRepository.findByGroup(group);
-        return GroupResponse.build(group, members);
+
+        // --- UPDATED: Pass the calculated totalSpent to your response builder ---
+        return GroupResponse.build(group, members, totalSpent);
     }
 
     // ========================================================================
@@ -160,6 +183,6 @@ public class GroupService {
 
         // Return updated group
         List<GroupMember> allMembers = groupMemberRepository.findByGroup(group);
-        return GroupResponse.build(group, allMembers);
+        return GroupResponse.build(group, allMembers, BigDecimal.ZERO);
     }
 }

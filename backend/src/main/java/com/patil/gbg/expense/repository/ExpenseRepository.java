@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -52,4 +53,13 @@ public interface ExpenseRepository extends JpaRepository<Expense, Long> {
     List<GroupActivityMapping> getGroupActivityForUserSince(@Param("userId") Long userId, @Param("sinceDate") java.time.LocalDateTime sinceDate);
 
     Page<Expense> findByGroupIdAndIsDeletedFalseOrderByTimeDesc(UUID groupId, Pageable pageable);
+
+    // Existing 30-day query
+    @Query("SELECT SUM(e.amount) FROM Expense e WHERE e.groupId = :groupId AND e.time >= :sinceDate AND e.isDeleted = false")
+    BigDecimal getTotalSpentForGroupSince(@Param("groupId") UUID groupId, @Param("sinceDate") java.time.LocalDateTime sinceDate);
+
+    // NEW: All-time query
+    @Query("SELECT SUM(e.amount) FROM Expense e WHERE e.groupId = :groupId AND e.isDeleted = false")
+    BigDecimal getTotalSpentForGroupAllTime(@Param("groupId") UUID groupId);
+
 }

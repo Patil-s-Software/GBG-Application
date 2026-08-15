@@ -38,13 +38,13 @@ public class GroupController {
         return ResponseEntity.ok(groupService.getMyGroups());
     }
 
-    @GetMapping("/{id}")
-    public ResponseEntity<?> getGroupById(@PathVariable UUID id) {
-        try {
-            return ResponseEntity.ok(groupService.getGroupById(id));
-        } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
-        }
+    // Update your existing endpoint
+    @GetMapping("/{groupId}")
+    public ResponseEntity<?> getGroupDetails(
+            @PathVariable UUID groupId,
+            @RequestParam(required = false, defaultValue = "1") Integer months) {
+
+        return ResponseEntity.ok(groupService.getGroupById(groupId, months));
     }
 
     @PostMapping("/{id}/members")

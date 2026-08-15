@@ -1,11 +1,11 @@
 package com.patil.gbg.group.dto;
 
-
 import com.patil.gbg.group.entities.Group;
 import com.patil.gbg.group.entities.GroupMember;
 import lombok.Builder;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
@@ -21,6 +21,9 @@ public class GroupResponse {
     private Date createdAt;
     private List<MemberDto> members;
 
+    // The field we will use for the dynamic UI spend box
+    private BigDecimal totalSpentTimeframe;
+
     @Data
     @Builder
     public static class MemberDto {
@@ -31,8 +34,8 @@ public class GroupResponse {
         private Date joinedAt;
     }
 
-    // Maps the Group and its explicit GroupMembers into a single clean DTO
-    public static GroupResponse build(Group group, List<GroupMember> groupMembers) {
+    // Maps the Group, its members, and the calculated spend into a single clean DTO
+    public static GroupResponse build(Group group, List<GroupMember> groupMembers, BigDecimal totalSpent) {
         if (group == null) return null;
 
         List<MemberDto> memberDtos = groupMembers.stream()
@@ -52,6 +55,7 @@ public class GroupResponse {
                 .groupCategory(String.valueOf(group.getGroupCategory()))
                 .createdAt(group.getCreatedAt())
                 .members(memberDtos)
+                .totalSpentTimeframe(totalSpent)
                 .build();
     }
 }

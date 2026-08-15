@@ -57,6 +57,24 @@ const GroupDetails = () => {
     const [memberSuccess, setMemberSuccess] = useState(null);
     const [status, setStatus] = useState('');
 
+    const [spendFilter, setSpendFilter] = useState(1);
+    const [isUpdatingSpend, setIsUpdatingSpend] = useState(false);
+
+    const handleSpendFilterChange = async (newMonths) => {
+    setSpendFilter(newMonths);
+    setIsUpdatingSpend(true);
+    try {
+        // Silently fetch the updated group data behind the scenes
+        const updatedGroupData = await getGroupDetails(id, newMonths);
+        setGroup(updatedGroupData);
+    } catch (err) {
+        console.error("Failed to update spend filter", err);
+    } finally {
+        setIsUpdatingSpend(false);
+    }
+    
+};
+
     const handleViewExpense = (expenseId) => {
         setViewExpenseId(expenseId);
         setIsViewModalOpen(true);
@@ -86,19 +104,19 @@ const GroupDetails = () => {
     }, [id]);
 
     useEffect(() => {
-        const fetchInitialData = async () => {
-            try {
-                const groupData = await getGroupDetails(id);
-                setGroup(groupData);
-                await loadExpenses(0); 
-            } catch (err) {
-                setPageError("Failed to load group details");
-            } finally {
-                setLoading(false);
-            }
-        };
-        fetchInitialData();
-    }, [id, loadExpenses]);
+    const fetchInitialData = async () => {
+        try {
+            const groupData = await getGroupDetails(id, 1); // Pass 1 initially
+            setGroup(groupData);
+            await loadExpenses(0); 
+        } catch (err) {
+            setPageError("Failed to load group details");
+        } finally {
+            setLoading(false);
+        }
+    };
+    fetchInitialData();
+}, [id, loadExpenses]);
 
     const extractApiError = (err, fallback) =>
         err?.response?.data?.message || err?.response?.data?.error || fallback;
@@ -177,19 +195,6 @@ const GroupDetails = () => {
         }
     };
 
-    const calculateRecentSpend = (expensesList, days = 30) => {
-        if (!Array.isArray(expensesList) || expensesList.length === 0) return 0;
-        
-        const cutoff = new Date();
-        cutoff.setDate(cutoff.getDate() - days);
-        
-        return expensesList
-            .filter(e => {
-                const expDate = new Date(e.time || e.createdAt);
-                return expDate >= cutoff;
-            })
-            .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-    };
 
     if (loading) {
         return (
@@ -204,7 +209,6 @@ const GroupDetails = () => {
     if (!group) return <div className="text-center mt-5"><ErrorEmpty /></div>;
 
     const members = group?.members ?? [];
-    const totalSpent30Days = calculateRecentSpend(expenses, 30);
 
     return (
         <div className="container-fluid py-4 animate-fade-in">
@@ -281,14 +285,43 @@ const GroupDetails = () => {
                     </div>
                 </div>
 
-                <div className="text-md-end text-start mt-3 mt-md-0 bg-white p-3 rounded border shadow-sm w-100" style={{ maxWidth: '250px' }}>
-                    <small className="text-muted d-block text-uppercase fw-bold mb-1" style={{ fontSize: '0.75rem', letterSpacing: '0.5px' }}>
-                        <i className="bi bi-graph-up-arrow me-1 text-primary"></i> 30-Day Spend
-                    </small>
-                    <span className="h3 fw-bold text-body-emphasis mb-0">
-                        ₹{totalSpent30Days.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                    </span>
-                </div>
+                <div className="text-md-end text-start mt-3 mt-md-0 bg-white p-3 rounded border shadow-sm w-100 position-relative" style={{ maxWidth: '270px' }}>
+    
+    <div className="d-flex justify-content-between align-items-center mb-2">
+        <small className="text-muted d-block text-uppercase fw-bold" style={{ fontSize: '0.75rem', letterSpacing: '0.5px' }}>
+            <i className="bi bi-graph-up-arrow me-1 text-primary"></i> Total Spend
+        </small>
+        
+        {/* The Sleek Filter Dropdown */}
+        <select 
+            className="form-select form-select-sm border-0 bg-light text-secondary fw-semibold py-1 ps-2 pe-4 rounded-pill" 
+            style={{ width: 'auto', fontSize: '0.75rem', cursor: 'pointer', boxShadow: 'none' }}
+            value={spendFilter}
+            onChange={(e) => handleSpendFilterChange(Number(e.target.value))}
+            disabled={isUpdatingSpend}
+        >
+            <option value={1}>Last 1 Month</option>
+            <option value={2}>Last 2 Months</option>
+            <option value={3}>Last 3 Months</option>
+            <option value={0}>All Time</option>
+        </select>
+    </div>
+
+    <div className="d-flex align-items-center justify-content-md-end">
+        {/* Subtle loading spinner when updating */}
+        {isUpdatingSpend ? (
+            <div className="spinner-border spinner-border-sm text-primary me-2 mb-1" role="status">
+                <span className="visually-hidden">Loading...</span>
+            </div>
+        ) : null}
+        
+        <span className={`h3 fw-bold text-body-emphasis mb-0 ${isUpdatingSpend ? 'opacity-50' : ''}`} style={{ transition: 'opacity 0.2s' }}>
+            {/* Make sure this maps to whatever you named the variable in your Java DTO */}
+            ₹{Number(group.totalSpentTimeframe || group.totalSpent30Days || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+        </span>
+    </div>
+</div>
+
             </div>
 
             <div className="d-flex justify-content-between align-items-center mb-4">
