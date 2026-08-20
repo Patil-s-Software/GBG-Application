@@ -22,14 +22,18 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit, expenseToEdit }) =>
     const [error, setError] = useState(null);
 
     const [categoryTree, setCategoryTree] = useState({});
-    const [expenseItems, setExpenseItems] = useState([
-        { mainCategory: '', subCategory: '', amount: '', receiptItems: '' }
-    ]);
-
+    
+    // Core Form State
     const [description, setDescription] = useState('');
     const [amount, setAmount] = useState('');
     const [payerId, setPayerId] = useState('');
+    
+    // Category State (Simplified from Array)
+    const [mainCategory, setMainCategory] = useState('');
+    const [subCategory, setSubCategory] = useState('');
+    const [receiptItems, setReceiptItems] = useState('');
 
+    // Splitting Logic State
     const [involvedIds, setInvolvedIds] = useState([]);
     const [splitType, setSplitType] = useState('EQUAL'); 
     const [customSplits, setCustomSplits] = useState({}); 
@@ -69,12 +73,10 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit, expenseToEdit }) =>
                         setPayerId(user.email.toLowerCase());
                     }
 
-                    setExpenseItems([{
-                        mainCategory: fullExpense.mainCategory || 'MISCELLANEOUS',
-                        subCategory: fullExpense.subCategory || 'OTHER',
-                        amount: fullExpense.amount ? fullExpense.amount.toString() : '',
-                        receiptItems: fullExpense.receiptItems || ''
-                    }]);
+                    // Populate simple category state
+                    setMainCategory(fullExpense.mainCategory || 'MISCELLANEOUS');
+                    setSubCategory(fullExpense.subCategory || 'OTHER');
+                    setReceiptItems(fullExpense.receiptItems || '');
 
                     const splitsToUse = fullExpense.splits || expenseToEdit.splits || [];
                     
@@ -102,33 +104,20 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit, expenseToEdit }) =>
                     setError("Failed to load full expense details. Make sure your API is returning the splits correctly.");
                 }
             } else {
+                // RESET Form
                 setPayerId(user.email ? user.email.toLowerCase() : '');
                 setInvolvedIds((group.members || []).map(m => m.email.toLowerCase()));
                 setDescription('');
                 setAmount('');
                 setSplitType('EQUAL');
                 setCustomSplits({});
-                setExpenseItems([{ mainCategory: '', subCategory: '', amount: '', receiptItems: '' }]);
+                setMainCategory('');
+                setSubCategory('');
+                setReceiptItems('');
             }
         };
         loadExpenseData();
     }, [isOpen, expenseToEdit, group, user]);
-
-    const handleItemChange = (index, field, value) => {
-        const updatedItems = [...expenseItems];
-        updatedItems[index][field] = value;
-        if (field === 'mainCategory') updatedItems[index]['subCategory'] = '';
-        setExpenseItems(updatedItems);
-    };
-
-    const addExpenseItemRow = () => {
-        setExpenseItems([...expenseItems, { mainCategory: '', subCategory: '', amount: '', receiptItems: '' }]);
-    };
-
-    const removeExpenseItemRow = (index) => {
-        if (expenseItems.length === 1) return;
-        setExpenseItems(expenseItems.filter((_, i) => i !== index));
-    };
 
     const toggleMember = (memberEmailRaw) => {
         const memberId = memberEmailRaw.toLowerCase();
@@ -200,50 +189,25 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit, expenseToEdit }) =>
         if (involvedIds.length === 0) return setError("Select at least one person to split with");
         if (!validateSplits()) return;
 
-        if (expenseItems.length > 1) {
-            const itemsSum = expenseItems.reduce((acc, item) => acc + (Number(item.amount) || 0), 0);
-            if (Math.abs(itemsSum - Number(amount)) > 0.1) {
-                return setError(`Sum of item amounts (₹${itemsSum}) must equal the total bill amount (₹${amount}).`);
-            }
-        }
-
         setLoading(true);
         try {
             const calculatedSplits = calculateFinalSplits();
 
-            if (expenseItems.length > 1) {
-                const bulkPayload = {
-                    expenses: expenseItems.map(item => ({
-                        description: `${description} - ${item.subCategory.replace(/_/g, ' ')}`,
-                        amount: Number(item.amount),
-                        groupId: group.id,
-                        payerEmail: payerId,
-                        mainCategory: item.mainCategory,
-                        subCategory: item.subCategory,
-                        receiptItems: item.receiptItems,
-                        splits: calculatedSplits.map(s => ({
-                            email: s.email,
-                            amount: Number(((Number(item.amount) * s.amount) / Number(amount)).toFixed(2))
-                        }))
-                    }))
-                };
-                await onSubmit(bulkPayload, true); 
-            } else {
-                const singleItem = expenseItems[0];
-                await onSubmit({
-                    description,
-                    amount: Number(amount),
-                    groupId: group.id,
-                    payerEmail: payerId,
-                    mainCategory: singleItem.mainCategory || 'MISCELLANEOUS',
-                    subCategory: singleItem.subCategory || 'OTHER',
-                    receiptItems: singleItem.receiptItems,
-                    splits: calculatedSplits.map(s => ({ 
-                        email: s.email,
-                        amount: s.amount 
-                    }))
-                }, false);
-            }
+            // Simplified standard single-expense payload
+            await onSubmit({
+                description,
+                amount: Number(amount),
+                groupId: group.id,
+                payerEmail: payerId,
+                mainCategory: mainCategory || 'MISCELLANEOUS',
+                subCategory: subCategory || 'OTHER',
+                receiptItems: receiptItems,
+                splits: calculatedSplits.map(s => ({ 
+                    email: s.email,
+                    amount: s.amount 
+                }))
+            });
+            
         } catch (error) {
             console.error("Failed to save expense", error);
         } finally {
@@ -261,6 +225,21 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit, expenseToEdit }) =>
     if (!group) return null;
 
     const mainCategoryKeys = Object.keys(categoryTree);
+
+    // Safeguard for historical ghost members during edit
+    const historicalPayer = expenseToEdit && payerId && !(group.members || []).find(m => m.email.toLowerCase() === payerId) 
+        ? { email: payerId, full_name: "Former Member" } 
+        : null;
+
+    const historicalSplitUsers = involvedIds
+        .filter(id => !(group.members || []).find(m => m.email.toLowerCase() === id))
+        .map(id => ({ email: id, full_name: "Former Member" }));
+
+    const displayMembers = [
+        ...(group.members || []),
+        ...(historicalPayer ? [historicalPayer] : []),
+        ...historicalSplitUsers
+    ].filter((v, i, a) => a.findIndex(t => (t.email.toLowerCase() === v.email.toLowerCase())) === i);
 
     return (
         <Modal isOpen={isOpen} onClose={onClose} title={expenseToEdit ? "Edit Expense" : "Add New Expense"}>
@@ -281,17 +260,18 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit, expenseToEdit }) =>
                     />
 
                     <ExpenseCategoryBreakdown 
-                        expenseItems={expenseItems} 
-                        handleItemChange={handleItemChange} 
-                        addExpenseItemRow={addExpenseItemRow} 
-                        removeExpenseItemRow={removeExpenseItemRow} 
+                        mainCategory={mainCategory}
+                        setMainCategory={setMainCategory}
+                        subCategory={subCategory}
+                        setSubCategory={setSubCategory}
+                        receiptItems={receiptItems}
+                        setReceiptItems={setReceiptItems}
                         categoryTree={categoryTree} 
                         mainCategoryKeys={mainCategoryKeys} 
-                        expenseToEdit={expenseToEdit} 
                     />
 
                     <ExpenseSplitSection 
-                        groupMembers={group.members || []}
+                        groupMembers={displayMembers}
                         userEmail={user?.email}
                         payerId={payerId}
                         setPayerId={setPayerId}
