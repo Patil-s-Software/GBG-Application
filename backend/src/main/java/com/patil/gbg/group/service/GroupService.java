@@ -144,45 +144,56 @@ public class GroupService {
     }
 
     // ========================================================================
-    // 4. ADD MEMBERS TO EXISTING GROUP
-    // ========================================================================
+// 4. ADD MEMBER TO EXISTING GROUP
+// ========================================================================
     @Transactional
-    public GroupResponse addMembers(UUID groupId, List<String> emails) {
+    public GroupResponse addMember(UUID groupId, String email) {
+
         Long currentUserId = LoggedInUserProvider.getUserId();
-        User currentUser = userRepository.findById(currentUserId).orElseThrow();
+        User currentUser = userRepository.findById(currentUserId)
+                .orElseThrow(() -> new RuntimeException("Current user not found"));
 
         Group group = groupRepository.findByIdAndIsDeletedFalse(groupId)
                 .orElseThrow(() -> new RuntimeException("Group not found"));
 
-        // Security: Ensure user is in the group
+        // Security: Ensure current user is already a member of the group
         if (!groupMemberRepository.existsByUserAndGroup(currentUser, group)) {
             throw new RuntimeException("You do not have permission to modify this group.");
         }
 
-        boolean newlyAdded = false;
+        // Find user by email
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found with email: " + email));
 
-        for (String email : emails) {
-            Optional<User> userOpt = userRepository.findByEmail(email);
-            if (userOpt.isPresent()) {
-                User user = userOpt.get();
-                // Check if they are already a member via the DB constraint logic
-                if (!groupMemberRepository.existsByUserAndGroup(user, group)) {
-                    GroupMember newMember = new GroupMember();
-                    newMember.setGroup(group);
-                    newMember.setUser(user);
-                    newMember.setIsAdmin(false);
-                    groupMemberRepository.save(newMember);
-                    newlyAdded = true;
-                }
-            }
+        // Check if user is already a member
+        if (groupMemberRepository.existsByUserAndGroup(user, group)) {
+            throw new RuntimeException("User is already a member of this group.");
         }
 
-        if (newlyAdded) {
-            historyService.logAction(group.getId(), History.ReferenceType.GROUP, null, History.Action.UPDATED, BigDecimal.ZERO);
-        }
+        // Add new member
+        GroupMember newMember = new GroupMember();
+        newMember.setGroup(group);
+        newMember.setUser(user);
+        newMember.setIsAdmin(false);
+
+        groupMemberRepository.save(newMember);
+
+        // Log history
+        historyService.logAction(
+                group.getId(),
+                History.ReferenceType.GROUP,
+                null,
+                History.Action.UPDATED,
+                BigDecimal.ZERO
+        );
 
         // Return updated group
         List<GroupMember> allMembers = groupMemberRepository.findByGroup(group);
-        return GroupResponse.build(group, allMembers, BigDecimal.ZERO);
+
+        return GroupResponse.build(
+                group,
+                allMembers,
+                BigDecimal.ZERO
+        );
     }
 }

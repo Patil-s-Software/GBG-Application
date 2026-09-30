@@ -65,6 +65,9 @@ public class OtpServiceImpl implements OtpService {
             );
             eventPublisher.publishEvent(new EmailEvent(this, request));
             log.info("Send Email Event Published");
+
+//          TODO : Remove this log in production
+            log.info("OTP for email {} is {}", email, otp);
         } catch (Exception e) {
             log.error("Failed to publish event {} :",e.getMessage());
             throw new RuntimeException(e);

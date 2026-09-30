@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Slf4j
@@ -48,9 +49,9 @@ public class GroupController {
     }
 
     @PostMapping("/{id}/members")
-    public ResponseEntity<?> addMembers(@PathVariable UUID id, @RequestBody List<String> memberEmails) {
+    public ResponseEntity<?> addMembers(@PathVariable UUID id, @RequestBody Map<String, String> email) {
         try {
-            return ResponseEntity.ok(groupService.addMembers(id, memberEmails));
+            return ResponseEntity.ok(groupService.addMember(id, email.get("email")));
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
         }
