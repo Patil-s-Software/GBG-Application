@@ -47,7 +47,8 @@ public interface ExpenseRepository extends JpaRepository<Expense, Long> {
             "COUNT(e) as expenseCount, " +
             "SUM(e.amount) as totalSpent " +
             "FROM Expense e JOIN Group g ON e.groupId = g.id " +
-            "WHERE e.groupId IS NOT NULL AND e.time >= :sinceDate AND e.isDeleted = false " +
+            "WHERE g.isDeleted = false " +
+            "AND e.groupId IS NOT NULL AND e.time >= :sinceDate AND e.isDeleted = false " +
             "AND (e.payer.id = :userId OR e.creator.id = :userId OR EXISTS (SELECT 1 FROM Split s WHERE s.expense = e AND s.forPaidUser.id = :userId)) " +
             "GROUP BY e.groupId, g.name, g.groupCategory") // Must group by the selected fields
     List<GroupActivityMapping> getGroupActivityForUserSince(@Param("userId") Long userId, @Param("sinceDate") java.time.LocalDateTime sinceDate);
