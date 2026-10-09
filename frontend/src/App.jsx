@@ -95,7 +95,6 @@ function App() {
 
       {/* THE APP: Wrap the entire operational core inside the Update context engine */}
       <UpdateProvider>
-        <BrowserRouter>
           {/* Inject Hardware logic inside the router context */}
           <NativeAppBridge />
           
@@ -135,7 +134,6 @@ function App() {
               
             </Routes>
           </AuthProvider>
-        </BrowserRouter>
       </UpdateProvider>
     </>
   );

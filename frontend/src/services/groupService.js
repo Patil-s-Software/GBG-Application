@@ -1,21 +1,21 @@
 import api from './api';
 
-
-export const getGroupDetails = async (groupId) => {
-  const response = await api.get(`/group/${groupId}`);
-  return response.data;
+export const getGroupDetails = async (id, months = 1) => {
+    // Append the months parameter to the existing route
+    const response = await api.get(`/api/groups/${id}?months=${months}`);
+    return response.data;
 };
 
 export const addGroup = async (groupData) => {
-    await api.post("/group", groupData);
+    await api.post("/api/groups", groupData);
 }
 
 export const getGroups = async () => {
-    return (await api.get("/group")).data;
+    return (await api.get("/api/groups")).data;
 }
 
-export const addMembersToGroup = async (groupId, emails) => {
+export const addMembersToGroup = async (groupId, email) => {
     // Payload: { emails: ["bob@example.com", "alice@test.com"] }
-    const response = await api.post(`/groupmembers/group/${groupId}/members`, { emails });
+    const response = await api.post(`/api/groups/${groupId}/members`, { email });
     return response.data;
 };

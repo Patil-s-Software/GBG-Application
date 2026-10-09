@@ -5,7 +5,7 @@ import com.patil.gbg.email.entity.EmailOtp;
 import com.patil.gbg.email.event.EmailEvent;
 import com.patil.gbg.email.util.OtpGenerator;
 import com.patil.gbg.exceptions.DuplicateResourceException;
-import com.patil.gbg.repository.UserRepository;
+import com.patil.gbg.user.repository.UserRepository;
 import com.patil.gbg.email.repository.EmailOtpRepository;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
@@ -17,7 +17,6 @@ import org.springframework.stereotype.Service;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
-import java.util.Random;
 
 @Slf4j
 @Service
@@ -66,6 +65,9 @@ public class OtpServiceImpl implements OtpService {
             );
             eventPublisher.publishEvent(new EmailEvent(this, request));
             log.info("Send Email Event Published");
+
+//          TODO : Remove this log in production
+            log.info("OTP for email {} is {}", email, otp);
         } catch (Exception e) {
             log.error("Failed to publish event {} :",e.getMessage());
             throw new RuntimeException(e);

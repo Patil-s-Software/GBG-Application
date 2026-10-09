@@ -1,7 +1,6 @@
 package com.patil.gbg.security;
 
-import com.patil.gbg.entities.User;
-import lombok.Getter;
+import com.patil.gbg.user.entities.User;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 

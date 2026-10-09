@@ -1,7 +1,7 @@
 package com.patil.gbg.security;
 
-import com.patil.gbg.entities.User;
-import com.patil.gbg.repository.UserRepository;
+import com.patil.gbg.user.entities.User;
+import com.patil.gbg.user.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
