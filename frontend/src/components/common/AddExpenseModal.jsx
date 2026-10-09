@@ -28,7 +28,7 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit, expenseToEdit }) =>
     const [amount, setAmount] = useState('');
     const [payerId, setPayerId] = useState('');
     
-    // Category State (Simplified from Array)
+    // Category State 
     const [mainCategory, setMainCategory] = useState('');
     const [subCategory, setSubCategory] = useState('');
     const [receiptItems, setReceiptItems] = useState('');
@@ -81,30 +81,57 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit, expenseToEdit }) =>
                     const splitsToUse = fullExpense.splits || expenseToEdit.splits || [];
                     
                     if (splitsToUse && splitsToUse.length > 0) {
-                        const splitEmails = splitsToUse
-                            .map(s => (s.email || s.userEmail || '').toLowerCase())
-                            .filter(email => email !== '');
-                            
-                        setInvolvedIds(splitEmails);
-                        
+                        const splitEmails = [];
                         const initialSplits = {};
+                        
                         splitsToUse.forEach(s => {
-                            const key = (s.email || s.userEmail || '').toLowerCase();
-                            if(key) initialSplits[key] = s.amount;
+                            // 1. Try to get email if backend provides it
+                            let emailKey = (s.email || s.userEmail || '').toLowerCase();
+                            
+                            // 2. If no email, find the user in group.members by userId or userName
+                            if (!emailKey) {
+                                const matchedMember = (group.members || []).find(m => 
+                                    (s.userId && m.userId === s.userId) || 
+                                    (s.userName && (m.name === s.userName || m.full_name === s.userName))
+                                );
+                                
+                                if (matchedMember && matchedMember.email) {
+                                    emailKey = matchedMember.email.toLowerCase();
+                                }
+                            }
+                            
+                            // 3. Fallback for deleted users (so the UI doesn't break)
+                            if (!emailKey && s.userName) {
+                                emailKey = s.userName.replace(/\s+/g, '').toLowerCase() + '@former.member';
+                            }
+                            
+                            // Apply to state variables
+                            if (emailKey) {
+                                splitEmails.push(emailKey);
+                                initialSplits[emailKey] = s.amount;
+                            }
                         });
                         
+                        setInvolvedIds(splitEmails);
                         setCustomSplits(initialSplits);
-                        setSplitType('EXACT'); 
+                        
+                        // Smart UX: Check if the backend amounts are perfectly equal
+                        const isActuallyEqual = splitEmails.every(email => 
+                            Math.abs(initialSplits[email] - (fullExpense.amount / splitEmails.length)) < 0.1
+                        );
+                        
+                        setSplitType(isActuallyEqual ? 'EQUAL' : 'EXACT'); 
                     } else {
                         setInvolvedIds((group.members || []).map(m => m.email.toLowerCase()));
                         setSplitType('EQUAL');
                         setCustomSplits({});
                     }
                 } catch (err) {
+                    console.error(err);
                     setError("Failed to load full expense details. Make sure your API is returning the splits correctly.");
                 }
             } else {
-                // RESET Form
+                // RESET Form for New Expense
                 setPayerId(user.email ? user.email.toLowerCase() : '');
                 setInvolvedIds((group.members || []).map(m => m.email.toLowerCase()));
                 setDescription('');
@@ -159,6 +186,7 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit, expenseToEdit }) =>
             currentSum += userAmount;
         });
 
+        // Distribute rounding difference to the first person
         if (splitType === 'EQUAL' || splitType === 'PERCENT') {
             const difference = Number((totalAmount - currentSum).toFixed(2));
             if (Math.abs(difference) > 0 && finalSplits.length > 0) {
@@ -193,7 +221,7 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit, expenseToEdit }) =>
         try {
             const calculatedSplits = calculateFinalSplits();
 
-            // Simplified standard single-expense payload
+            // Payload matches the backend DTO requirements
             await onSubmit({
                 description,
                 amount: Number(amount),
@@ -228,12 +256,15 @@ const AddExpenseModal = ({ isOpen, onClose, group, onSubmit, expenseToEdit }) =>
 
     // Safeguard for historical ghost members during edit
     const historicalPayer = expenseToEdit && payerId && !(group.members || []).find(m => m.email.toLowerCase() === payerId) 
-        ? { email: payerId, full_name: "Former Member" } 
+        ? { email: payerId, full_name: payerId.includes('@former') ? payerId.split('@')[0] : "Former Member" } 
         : null;
 
     const historicalSplitUsers = involvedIds
         .filter(id => !(group.members || []).find(m => m.email.toLowerCase() === id))
-        .map(id => ({ email: id, full_name: "Former Member" }));
+        .map(id => ({ 
+            email: id, 
+            full_name: id.includes('@former') ? id.split('@')[0] : "Former Member" 
+        }));
 
     const displayMembers = [
         ...(group.members || []),

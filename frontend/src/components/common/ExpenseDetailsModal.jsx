@@ -1,8 +1,8 @@
-// src/components/common/ExpenseDetailsModal.jsx
 import React, { useEffect, useState } from 'react';
 import Modal from './Modal';
 import GlassCard from './Modal/GlassCard';
 import { getExpenseDetails } from '../../services/expenseService';
+import { useAuth } from '../../context/AuthContext'; // Import Auth Context
 
 const getMainCategoryIcon = (category) => {
     switch (category) {
@@ -16,6 +16,7 @@ const getMainCategoryIcon = (category) => {
 };
 
 const ExpenseDetailsModal = ({ isOpen, onClose, expenseId }) => {
+    const { user } = useAuth(); // Get the logged-in user
     const [expense, setExpense] = useState(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -65,7 +66,8 @@ const ExpenseDetailsModal = ({ isOpen, onClose, expenseId }) => {
                             <div className="d-flex justify-content-between mb-3 pb-3 border-bottom text-muted small">
                                 <div>
                                     <i className="bi bi-calendar-event me-1"></i>
-                                    {new Date(expense.time || expense.createdAt).toLocaleString('en-IN', { 
+                                    {/* Safeguard for Date format */}
+                                    {new Date(Array.isArray(expense.time) ? new Date(expense.time[0], expense.time[1]-1, expense.time[2], expense.time[3], expense.time[4]) : expense.time || expense.createdAt).toLocaleString('en-IN', { 
                                         day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' 
                                     })}
                                 </div>
@@ -85,28 +87,59 @@ const ExpenseDetailsModal = ({ isOpen, onClose, expenseId }) => {
                             {/* The Math: Who Paid */}
                             <div className="mb-3">
                                 <div className="d-flex align-items-center gap-2 mb-2">
-                                    <i className="bi bi-wallet2 text-success"></i>
-                                    <span className="fw-bold">{expense.payerName} paid ₹{Number(expense.amount).toLocaleString('en-IN')}</span>
+                                    <i className="bi bi-wallet2 text-success fs-5"></i>
+                                    <span className="fw-bold fs-6">
+                                        {user?.id === expense.payerId ? 'You' : expense.payerName} paid ₹{Number(expense.amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                                    </span>
                                 </div>
                             </div>
 
                             {/* The Math: Who Owes What */}
                             <div>
-                                <small className="text-uppercase fw-bold text-muted d-block mb-2">Split Breakdown</small>
+                                <small className="text-uppercase fw-bold text-muted d-block mb-2">Who owes what</small>
                                 <div className="d-flex flex-column gap-2">
-                                    {(expense.splits || []).map((split, idx) => (
-                                        <div key={idx} className="d-flex justify-content-between align-items-center p-2 rounded bg-body-tertiary">
-                                            <div className="d-flex align-items-center gap-2">
-                                                <div className="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center" style={{ width: '24px', height: '24px', fontSize: '10px' }}>
-                                                    {split.userName ? split.userName[0].toUpperCase() : 'U'}
+                                    {(expense.splits || []).map((split, idx) => {
+                                        
+                                        // Logical Checks
+                                        const isPayer = split.userId === expense.payerId;
+                                        const isMe = user?.id === split.userId;
+                                        const isPayerMe = user?.id === expense.payerId;
+                                        const payerFirstName = (expense.payerName || 'Someone').split(' ')[0];
+                                        const splitFirstName = (split.userName || 'User').split(' ')[0];
+
+                                        // Determine Subtext and Text Color
+                                        let oweText = "";
+                                        let amountClass = "";
+
+                                        if (isPayer) {
+                                            oweText = `Paid for their own share`;
+                                            amountClass = "text-muted"; // Gray out the payer's own share since it's not a debt
+                                        } else {
+                                            oweText = `Owes ${isPayerMe ? 'you' : payerFirstName}`;
+                                            amountClass = isMe ? "text-danger" : "text-warning-emphasis"; // Highlight debts
+                                        }
+
+                                        return (
+                                            <div key={idx} className="d-flex justify-content-between align-items-center p-2 rounded bg-body-tertiary">
+                                                <div className="d-flex align-items-center gap-3">
+                                                    <div className="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: '32px', height: '32px', fontSize: '12px' }}>
+                                                        {split.userName ? split.userName[0].toUpperCase() : 'U'}
+                                                    </div>
+                                                    <div className="d-flex flex-column">
+                                                        <span className="fw-bold text-body-emphasis" style={{ fontSize: '0.9rem' }}>
+                                                            {isMe ? 'You' : splitFirstName}
+                                                        </span>
+                                                        <span className="text-muted" style={{ fontSize: '0.75rem' }}>
+                                                            {oweText}
+                                                        </span>
+                                                    </div>
                                                 </div>
-                                                <span className="fw-medium text-body">{split.userName || split.email}</span>
+                                                <span className={`fw-bold ${amountClass}`}>
+                                                    ₹{Number(split.amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                                                </span>
                                             </div>
-                                            <span className="fw-bold text-body-emphasis">
-                                                ₹{Number(split.amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-                                            </span>
-                                        </div>
-                                    ))}
+                                        );
+                                    })}
                                 </div>
                             </div>
                         </div>
