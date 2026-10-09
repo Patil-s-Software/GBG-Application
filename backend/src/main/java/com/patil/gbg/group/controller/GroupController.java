@@ -39,7 +39,6 @@ public class GroupController {
         return ResponseEntity.ok(groupService.getMyGroups());
     }
 
-    // Update your existing endpoint
     @GetMapping("/{groupId}")
     public ResponseEntity<?> getGroupDetails(
             @PathVariable UUID groupId,
