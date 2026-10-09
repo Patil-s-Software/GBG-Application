@@ -9,8 +9,8 @@ const PendingApprovals = ({ onRefresh }) => {
     const fetchPending = async () => {
         try {
             setError(null);
-            const res = await api.get('/api/settle/pending');
-            setRequests(res.data);
+            const res = await api.get('/api/settlements/pending');
+            setRequests(Array.isArray(res.data) ? res.data : []);
         } catch (err) {
             console.error("Failed to fetch pending approvals", err);
             setError("Unable to load pending approvals. Please refresh.");
@@ -74,13 +74,13 @@ const PendingApprovals = ({ onRefresh }) => {
                         >
                             <div>
                                 <div className="fw-bold text-body">
-                                    {req.payer.fullName}{" "}
-                                    <span className="fw-normal">claims they paid</span>{" "}
+                                    {req.payerName || req.payerEmail || 'A user'}{" "}
+                                    <span className="fw-normal">sent a payment request to {req.receiverName || req.receiverEmail || 'you'} for</span>{" "}
                                     <span className="text-success fw-bold">₹{req.amount}</span>
                                 </div>
                                 <div className="small text-muted">
-                                    {req.referenceId || "No note provided"} •{" "}
-                                    {new Date(req.createdAt).toLocaleDateString()}
+                                    {req.payerEmail ? `${req.payerEmail} • ` : ''}
+                                    {req.time ? new Date(req.time).toLocaleDateString() : 'Date unavailable'}
                                 </div>
                             </div>
 

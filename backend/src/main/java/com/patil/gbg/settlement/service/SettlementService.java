@@ -1,5 +1,6 @@
 package com.patil.gbg.settlement.service;
 
+import com.patil.gbg.auth.dto.SettlementStatus;
 import com.patil.gbg.settlement.entities.Settlement;
 import com.patil.gbg.user.entities.User;
 import com.patil.gbg.history.entities.History;
@@ -88,5 +89,53 @@ public class SettlementService {
     public Settlement getSettlementById(Long settlementId) {
         return settlementRepository.findById(settlementId)
                 .orElseThrow(() -> new RuntimeException("Settlement not found"));
+    }
+
+    @Transactional(readOnly = true)
+    public List<Settlement> getPendingApprovals() {
+        Long currentUserId = LoggedInUserProvider.getUserId();
+        return settlementRepository.findPendingRequestsForMe(currentUserId);
+    }
+
+    @Transactional
+    public Settlement approveSettlement(Long settlementId) {
+        Long currentUserId = LoggedInUserProvider.getUserId();
+        Settlement settlement = getSettlementById(settlementId);
+
+        // Security check: Only the receiver can approve
+        if (!settlement.getForWhom().getId().equals(currentUserId)) {
+            throw new RuntimeException("Unauthorized: Only the receiver can approve this payment.");
+        }
+
+        if (settlement.getStatus() != SettlementStatus.PENDING) {
+            throw new RuntimeException("This settlement has already been processed.");
+        }
+
+        settlement.setStatus(SettlementStatus.APPROVED);
+        Settlement savedSettlement = settlementRepository.save(settlement);
+
+        historyService.logAction(null, History.ReferenceType.SETTLEMENT, savedSettlement.getId(), History.Action.UPDATED, savedSettlement.getAmount());
+        return savedSettlement;
+    }
+
+    @Transactional
+    public Settlement rejectSettlement(Long settlementId) {
+        Long currentUserId = LoggedInUserProvider.getUserId();
+        Settlement settlement = getSettlementById(settlementId);
+
+        // Security check: Only the receiver can reject
+        if (!settlement.getForWhom().getId().equals(currentUserId)) {
+            throw new RuntimeException("Unauthorized: Only the receiver can reject this payment.");
+        }
+
+        if (settlement.getStatus() != SettlementStatus.PENDING) {
+            throw new RuntimeException("This settlement has already been processed.");
+        }
+
+        settlement.setStatus(SettlementStatus.REJECTED);
+        Settlement savedSettlement = settlementRepository.save(settlement);
+
+        historyService.logAction(null, History.ReferenceType.SETTLEMENT, savedSettlement.getId(), History.Action.DELETED, savedSettlement.getAmount());
+        return savedSettlement;
     }
 }

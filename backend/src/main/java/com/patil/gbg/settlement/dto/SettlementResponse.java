@@ -13,6 +13,8 @@ public class SettlementResponse {
     private Long id;
     private BigDecimal amount;
 
+    private String status;
+
     // The person who paid
     private Long payerId;
     private String payerName;
@@ -32,6 +34,9 @@ public class SettlementResponse {
         return SettlementResponse.builder()
                 .id(settlement.getId())
                 .amount(settlement.getAmount())
+
+                // Map the Enum to a String (PENDING, APPROVED, or REJECTED)
+                .status(settlement.getStatus() != null ? settlement.getStatus().name() : "PENDING")
 
                 .payerId(settlement.getWho() != null ? settlement.getWho().getId() : null)
                 .payerName(settlement.getWho() != null ? settlement.getWho().getFull_name() : null)

@@ -54,4 +54,35 @@ public class SettlementController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
         }
     }
+
+    @GetMapping("/pending")
+    public ResponseEntity<List<SettlementResponse>> getPendingApprovals() {
+        List<Settlement> pendingSettlements = settlementService.getPendingApprovals();
+
+        List<SettlementResponse> responseList = pendingSettlements.stream()
+                .map(SettlementResponse::fromEntity)
+                .collect(Collectors.toList());
+
+        return ResponseEntity.ok(responseList);
+    }
+
+    @PostMapping("/approve/{id}")
+    public ResponseEntity<?> approveSettlement(@PathVariable Long id) {
+        try {
+            Settlement settlement = settlementService.approveSettlement(id);
+            return ResponseEntity.ok(SettlementResponse.fromEntity(settlement));
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+        }
+    }
+
+    @PostMapping("/reject/{id}")
+    public ResponseEntity<?> rejectSettlement(@PathVariable Long id) {
+        try {
+            Settlement settlement = settlementService.rejectSettlement(id);
+            return ResponseEntity.ok(SettlementResponse.fromEntity(settlement));
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+        }
+    }
 }
