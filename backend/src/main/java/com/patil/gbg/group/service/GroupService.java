@@ -196,4 +196,84 @@ public class GroupService {
                 BigDecimal.ZERO
         );
     }
+
+    private boolean checkPermissionForGroupEditAndDelete(User currentUser, Group group) {
+        // Security: Ensure current user is an admin of the group
+        GroupMember currentMember = groupMemberRepository.findByUserAndGroup(currentUser, group)
+                .orElseThrow(() -> new RuntimeException("You do not have permission to modify this group."));
+
+        if (!currentMember.getIsAdmin()) {
+            throw new RuntimeException("Only admins can update the group.");
+        }
+
+        return true;
+    }
+
+    @Transactional
+    public GroupResponse updateGroup(UUID groupId, GroupRequest request) {
+        Long currentUserId = LoggedInUserProvider.getUserId();
+        User currentUser = userRepository.findById(currentUserId)
+                .orElseThrow(() -> new RuntimeException("Current user not found"));
+
+        Group group = groupRepository.findByIdAndIsDeletedFalse(groupId)
+                .orElseThrow(() -> new RuntimeException("Group not found"));
+
+        // Have permission checks to ensure only admins can update group details
+        if (!checkPermissionForGroupEditAndDelete(currentUser, group)) {
+            throw new RuntimeException("You do not have permission to update this group.");
+        }
+        // Update group details
+        group.setName(request.getName());
+        group.setDescription(request.getDescription());
+        group.setGroupCategory(GroupCategory.valueOf(request.getGroupCategory()));
+        Group updatedGroup = groupRepository.save(group);
+
+        // Log history
+        historyService.logAction(
+                updatedGroup.getId(),
+                History.ReferenceType.GROUP,
+                null,
+                History.Action.UPDATED,
+                BigDecimal.ZERO
+        );
+
+        List<GroupMember> allMembers = groupMemberRepository.findByGroup(updatedGroup);
+
+        return GroupResponse.build(
+                updatedGroup,
+                allMembers,
+                BigDecimal.ZERO
+        );
+    }
+
+    @Transactional
+    public void deleteGroup(UUID groupId) {
+        Long currentUserId = LoggedInUserProvider.getUserId();
+        User currentUser = userRepository.findById(currentUserId)
+                .orElseThrow(() -> new RuntimeException("Current user not found"));
+
+        Group group = groupRepository.findByIdAndIsDeletedFalse(groupId)
+                .orElseThrow(() -> new RuntimeException("Group not found"));
+
+        // Security: Ensure current user is an admin of the group
+        GroupMember currentMember = groupMemberRepository.findByUserAndGroup(currentUser, group)
+                .orElseThrow(() -> new RuntimeException("You do not have permission to delete this group."));
+
+        if (!currentMember.getIsAdmin()) {
+            throw new RuntimeException("Only admins can delete the group.");
+        }
+
+        // Soft delete the group
+        group.setDeleted(true);
+        groupRepository.save(group);
+
+        // Log history
+        historyService.logAction(
+                group.getId(),
+                History.ReferenceType.GROUP,
+                null,
+                History.Action.DELETED,
+                BigDecimal.ZERO
+        );
+    }
 }

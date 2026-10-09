@@ -1,9 +1,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { useParams } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom'; // <-- Added useNavigate
 import { Alert } from 'react-bootstrap';
 
 // Services
-import { getGroupDetails, addMembersToGroup } from '../../services/groupService';
+import { getGroupDetails, addMembersToGroup, updateGroup, deleteGroup } from '../../services/groupService'; // <-- Added updateGroup, deleteGroup
 import { createExpense, getGroupExpenses, deleteExpense, updateExpense } from '../../services/expenseService';
 
 // Components
@@ -11,7 +11,8 @@ import ExpenseList from '../../components/common/ExpenseList';
 import Button from '../../components/common/Button';
 import AddExpenseModal from '../../components/common/AddExpenseModal';
 import MembersListModal from '../../components/common/MembersListModal';
-import ExpenseDetailsModal from '../../components/common/ExpenseDetailsModal'; // <-- Import
+import ExpenseDetailsModal from '../../components/common/ExpenseDetailsModal'; 
+import EditGroupModal from '../../components/common/EditGroupModal';
 
 // Utilities
 import { getAvatar } from '../../util/avatarHelper';
@@ -32,6 +33,7 @@ const getGroupIcon = (category) => {
 
 const GroupDetails = () => {
     const { id } = useParams();
+    const navigate = useNavigate(); // <-- Initialize navigation
 
     const [group, setGroup] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -41,16 +43,17 @@ const GroupDetails = () => {
     const [hasMoreExpenses, setHasMoreExpenses] = useState(true);
     const [loadingExpenses, setLoadingExpenses] = useState(false);
 
+    // Modal States
     const [isMembersModalOpen, setIsMembersModalOpen] = useState(false);
     const [isExpenseModalOpen, setIsExpenseModalOpen] = useState(false);
+    const [isEditGroupModalOpen, setIsEditGroupModalOpen] = useState(false); // <-- Edit Group Modal State
     
-    // Edit State
+    // Edit/View State
     const [expenseToEdit, setExpenseToEdit] = useState(null);
-
-    // View Modal State
     const [isViewModalOpen, setIsViewModalOpen] = useState(false);
     const [viewExpenseId, setViewExpenseId] = useState(null);
 
+    // Alerts
     const [pageError, setPageError] = useState(null);
     const [pageSuccess, setPageSuccess] = useState(null);
     const [memberError, setMemberError] = useState(null);
@@ -60,20 +63,47 @@ const GroupDetails = () => {
     const [spendFilter, setSpendFilter] = useState(1);
     const [isUpdatingSpend, setIsUpdatingSpend] = useState(false);
 
+    const extractApiError = (err, fallback) =>
+        err?.response?.data?.message || err?.response?.data?.error || fallback;
+
+    // --- GROUP ACTIONS ---
+    const handleUpdateGroup = async (groupData) => {
+        setPageError(null);
+        try {
+            await updateGroup(id, groupData);
+            const updatedGroup = await getGroupDetails(id, spendFilter);
+            setGroup(updatedGroup);
+            setIsEditGroupModalOpen(false);
+            setPageSuccess("Group updated successfully!");
+        } catch (err) {
+            setPageError(extractApiError(err, "Failed to update group details"));
+        }
+    };
+
+    const handleDeleteGroup = async () => {
+        if (window.confirm(`Are you sure you want to completely delete "${group.name}"? This will permanently delete all expenses and cannot be undone.`)) {
+            try {
+                await deleteGroup(id);
+                navigate('/groups'); // Redirect back to group list
+            } catch (err) {
+                setPageError(extractApiError(err, "Failed to delete group"));
+            }
+        }
+    };
+
+    // --- EXPENSE ACTIONS ---
     const handleSpendFilterChange = async (newMonths) => {
-    setSpendFilter(newMonths);
-    setIsUpdatingSpend(true);
-    try {
-        // Silently fetch the updated group data behind the scenes
-        const updatedGroupData = await getGroupDetails(id, newMonths);
-        setGroup(updatedGroupData);
-    } catch (err) {
-        console.error("Failed to update spend filter", err);
-    } finally {
-        setIsUpdatingSpend(false);
-    }
-    
-};
+        setSpendFilter(newMonths);
+        setIsUpdatingSpend(true);
+        try {
+            const updatedGroupData = await getGroupDetails(id, newMonths);
+            setGroup(updatedGroupData);
+        } catch (err) {
+            console.error("Failed to update spend filter", err);
+        } finally {
+            setIsUpdatingSpend(false);
+        }
+    };
 
     const handleViewExpense = (expenseId) => {
         setViewExpenseId(expenseId);
@@ -104,22 +134,19 @@ const GroupDetails = () => {
     }, [id]);
 
     useEffect(() => {
-    const fetchInitialData = async () => {
-        try {
-            const groupData = await getGroupDetails(id, 1); // Pass 1 initially
-            setGroup(groupData);
-            await loadExpenses(0); 
-        } catch (err) {
-            setPageError("Failed to load group details");
-        } finally {
-            setLoading(false);
-        }
-    };
-    fetchInitialData();
-}, [id, loadExpenses]);
-
-    const extractApiError = (err, fallback) =>
-        err?.response?.data?.message || err?.response?.data?.error || fallback;
+        const fetchInitialData = async () => {
+            try {
+                const groupData = await getGroupDetails(id, 1); 
+                setGroup(groupData);
+                await loadExpenses(0); 
+            } catch (err) {
+                setPageError("Failed to load group details");
+            } finally {
+                setLoading(false);
+            }
+        };
+        fetchInitialData();
+    }, [id, loadExpenses]);
 
     const handleSaveExpense = async (expenseData, isBulk = false) => {
         setPageError(null);
@@ -127,8 +154,6 @@ const GroupDetails = () => {
         
         try {
             if (expenseToEdit) {
-                // --- ACTUAL API CALL ---
-                // Pass the ID from the expense currently being edited
                 await updateExpense(expenseToEdit.id, expenseData);
                 setPageSuccess("Expense updated successfully");
             } else {
@@ -137,21 +162,16 @@ const GroupDetails = () => {
                 setPageSuccess("Expense added successfully");
             }
             
-            // Refresh the UI
-            const updatedGroup = await getGroupDetails(id);
+            const updatedGroup = await getGroupDetails(id, spendFilter);
             setGroup(updatedGroup);
             await loadExpenses(0); 
             
             setIsExpenseModalOpen(false);
             setExpenseToEdit(null);
         } catch (err) {
-            console.error("Save Error:", err);
-            // Better error extraction
-            const message = err?.response?.data?.message || "Failed to save expense";
-            setPageError(message);
+            setPageError(extractApiError(err, "Failed to save expense"));
         }
     };
-
 
     const handleEditClick = (expense) => {
         setExpenseToEdit(expense);
@@ -166,14 +186,12 @@ const GroupDetails = () => {
         setPageError(null);
         try {
             await deleteExpense(expenseId);
-            
-            const updatedGroup = await getGroupDetails(id);
+            const updatedGroup = await getGroupDetails(id, spendFilter);
             setGroup(updatedGroup);
             await loadExpenses(0);
             
             setPageSuccess("Expense deleted successfully");
         } catch (err) {
-            console.error(err);
             setPageError(extractApiError(err, "Failed to delete expense"));
         }
     };
@@ -183,7 +201,7 @@ const GroupDetails = () => {
         setMemberSuccess(null);
         try {
             const data = await addMembersToGroup(id, email);
-            const updatedGroupData = await getGroupDetails(id);
+            const updatedGroupData = await getGroupDetails(id, spendFilter);
             setGroup(updatedGroupData);
             
             setMemberSuccess(data?.message?.email + " added successfully" || "Member added successfully");
@@ -215,6 +233,7 @@ const GroupDetails = () => {
             {pageSuccess && <Alert variant="success" dismissible onClose={() => setPageSuccess(null)}>{pageSuccess}</Alert>}
             {pageError && <Alert variant="danger" dismissible onClose={() => setPageError(null)}>{pageError}</Alert>}
 
+            {/* MODALS */}
             <AddExpenseModal
                 isOpen={isExpenseModalOpen}
                 onClose={() => {
@@ -240,7 +259,6 @@ const GroupDetails = () => {
                 status={status}
             />
 
-            {/* --- NEW: The Expense Details Modal --- */}
             <ExpenseDetailsModal
                 isOpen={isViewModalOpen}
                 onClose={() => {
@@ -250,16 +268,46 @@ const GroupDetails = () => {
                 expenseId={viewExpenseId}
             />
 
+            <EditGroupModal
+                isOpen={isEditGroupModalOpen}
+                onClose={() => setIsEditGroupModalOpen(false)}
+                group={group}
+                onSubmit={handleUpdateGroup}
+            />
+
+            {/* HEADER SECTION */}
             <div className="d-flex flex-column flex-md-row justify-content-between align-items-start mb-4 bg-body-tertiary p-4 rounded-3 border gap-3 shadow-sm">
+                
                 <div>
-                    <h2 className="fw-bold mb-1 d-flex align-items-center gap-2">
-                        {group.name} 
-                        <span className="badge bg-light text-secondary border fs-6 d-flex align-items-center gap-1">
-                            <i className={getGroupIcon(group.category)}></i>
-                            {group.category?.replace(/_/g, ' ')}
-                        </span>
-                    </h2>
-                    <p className="text-muted mb-2">{group.description}</p>
+                    <div className="d-flex align-items-center flex-wrap gap-2 mb-1">
+                        <h2 className="fw-bold mb-0 d-flex align-items-center gap-2">
+                            {group.name} 
+                            <span className="badge bg-light text-secondary border fs-6 d-flex align-items-center gap-1">
+                                <i className={getGroupIcon(group.groupCategory || group.category)}></i>
+                                {(group.groupCategory || group.category)?.replace(/_/g, ' ')}
+                            </span>
+                        </h2>
+                        
+                        {/* --- NEW EDIT/DELETE BUTTONS --- */}
+                        <div className="d-flex gap-2 border-start ps-2 ms-1 border-2">
+                            <button 
+                                className="btn btn-sm btn-light border text-primary rounded" 
+                                onClick={() => setIsEditGroupModalOpen(true)}
+                                title="Edit Group"
+                            >
+                                <i className="bi bi-pencil-square"></i>
+                            </button>
+                            <button 
+                                className="btn btn-sm btn-light border text-danger rounded" 
+                                onClick={handleDeleteGroup}
+                                title="Delete Group"
+                            >
+                                <i className="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <p className="text-muted mb-2 mt-1">{group.description}</p>
 
                     <div
                         className="btn btn-light border d-inline-flex align-items-center gap-2 px-3 py-1 rounded-pill mt-2 hover-shadow transition-all"
@@ -285,45 +333,40 @@ const GroupDetails = () => {
                     </div>
                 </div>
 
+                {/* SPEND FILTER BOX */}
                 <div className="text-md-end text-start mt-3 mt-md-0 bg-white p-3 rounded border shadow-sm w-100 position-relative" style={{ maxWidth: '270px' }}>
-    
-    <div className="d-flex justify-content-between align-items-center mb-2">
-        <small className="text-muted d-block text-uppercase fw-bold" style={{ fontSize: '0.75rem', letterSpacing: '0.5px' }}>
-            <i className="bi bi-graph-up-arrow me-1 text-primary"></i> Total Spend
-        </small>
-        
-        {/* The Sleek Filter Dropdown */}
-        <select 
-            className="form-select form-select-sm border-0 bg-light text-secondary fw-semibold py-1 ps-2 pe-4 rounded-pill" 
-            style={{ width: 'auto', fontSize: '0.75rem', cursor: 'pointer', boxShadow: 'none' }}
-            value={spendFilter}
-            onChange={(e) => handleSpendFilterChange(Number(e.target.value))}
-            disabled={isUpdatingSpend}
-        >
-            <option value={1}>Last 1 Month</option>
-            <option value={2}>Last 2 Months</option>
-            <option value={3}>Last 3 Months</option>
-            <option value={0}>All Time</option>
-        </select>
-    </div>
+                    <div className="d-flex justify-content-between align-items-center mb-2">
+                        <small className="text-muted d-block text-uppercase fw-bold" style={{ fontSize: '0.75rem', letterSpacing: '0.5px' }}>
+                            <i className="bi bi-graph-up-arrow me-1 text-primary"></i> Total Spend
+                        </small>
+                        <select 
+                            className="form-select form-select-sm border-0 bg-light text-secondary fw-semibold py-1 ps-2 pe-4 rounded-pill" 
+                            style={{ width: 'auto', fontSize: '0.75rem', cursor: 'pointer', boxShadow: 'none' }}
+                            value={spendFilter}
+                            onChange={(e) => handleSpendFilterChange(Number(e.target.value))}
+                            disabled={isUpdatingSpend}
+                        >
+                            <option value={1}>Last 1 Month</option>
+                            <option value={2}>Last 2 Months</option>
+                            <option value={3}>Last 3 Months</option>
+                            <option value={0}>All Time</option>
+                        </select>
+                    </div>
 
-    <div className="d-flex align-items-center justify-content-md-end">
-        {/* Subtle loading spinner when updating */}
-        {isUpdatingSpend ? (
-            <div className="spinner-border spinner-border-sm text-primary me-2 mb-1" role="status">
-                <span className="visually-hidden">Loading...</span>
-            </div>
-        ) : null}
-        
-        <span className={`h3 fw-bold text-body-emphasis mb-0 ${isUpdatingSpend ? 'opacity-50' : ''}`} style={{ transition: 'opacity 0.2s' }}>
-            {/* Make sure this maps to whatever you named the variable in your Java DTO */}
-            ₹{Number(group.totalSpentTimeframe || group.totalSpent30Days || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
-        </span>
-    </div>
-</div>
-
+                    <div className="d-flex align-items-center justify-content-md-end">
+                        {isUpdatingSpend && (
+                            <div className="spinner-border spinner-border-sm text-primary me-2 mb-1" role="status">
+                                <span className="visually-hidden">Loading...</span>
+                            </div>
+                        )}
+                        <span className={`h3 fw-bold text-body-emphasis mb-0 ${isUpdatingSpend ? 'opacity-50' : ''}`} style={{ transition: 'opacity 0.2s' }}>
+                            ₹{Number(group.totalSpentTimeframe || group.totalSpent30Days || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                        </span>
+                    </div>
+                </div>
             </div>
 
+            {/* LIST SECTION */}
             <div className="d-flex justify-content-between align-items-center mb-4">
                 <h5 className="fw-bold mb-0 text-body-emphasis">Group Expenses</h5>
                 <Button variant="primary" onClick={() => {
