@@ -19,3 +19,13 @@ export const addMembersToGroup = async (groupId, email) => {
     const response = await api.post(`/api/groups/${groupId}/members`, { email });
     return response.data;
 };
+
+export const updateGroup = async (id, groupData) => {
+    const response = await api.put(`/api/groups/${id}`, groupData);
+    return response.data;
+};
+
+export const deleteGroup = async (id) => {
+    const response = await api.delete(`/api/groups/${id}`);
+    return response.data;
+};

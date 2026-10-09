@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> {
@@ -16,4 +17,7 @@ public interface GroupMemberRepository extends JpaRepository<GroupMember, Long> 
 
     // Check if a specific user is in a group
     boolean existsByUserAndGroup(User user, Group group);
+
+    // Fetch a specific member of a group
+    Optional<GroupMember> findByUserAndGroup(User user, Group group);
 }
