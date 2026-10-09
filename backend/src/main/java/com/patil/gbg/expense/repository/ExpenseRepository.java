@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -63,4 +64,10 @@ public interface ExpenseRepository extends JpaRepository<Expense, Long> {
     @Query("SELECT SUM(e.amount) FROM Expense e WHERE e.groupId = :groupId AND e.isDeleted = false")
     BigDecimal getTotalSpentForGroupAllTime(@Param("groupId") UUID groupId);
 
-}
+    // For Reports
+    @Query("SELECT DISTINCT e FROM Expense e LEFT JOIN e.splits s " +
+            "WHERE (s.forPaidUser.id = :userId OR e.payer.id = :userId) " +
+            "AND e.time >= :startDate " +
+            "AND e.isDeleted = false " +
+            "ORDER BY e.time ASC")
+    List<Expense> findUserExpensesSince(@Param("userId") Long userId, @Param("startDate") LocalDateTime startDate);}
