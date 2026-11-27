@@ -61,7 +61,9 @@ public class SecurityConfig {
 
         configuration.setAllowedOrigins(Arrays.asList(
                 "http://localhost:3000",
-                "https://gbg-expense-tracker.pages.dev"
+                "https://gbg-expense-tracker.pages.dev",
+                "https://gbgexpense.in",
+                "https://www.gbgexpense.in"
         ));
 
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
