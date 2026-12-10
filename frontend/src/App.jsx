@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { App as CapacitorApp } from '@capacitor/app';
 
 // Contexts
@@ -26,6 +26,7 @@ import Feedback from './components/feedback/Feedback';
 
 import 'bootstrap/dist/css/bootstrap.min.css'; 
 import 'bootstrap-icons/font/bootstrap-icons.css';
+import ReportsDashboard from './features/reports/ReportsDashboard';
 
 // ==========================================
 // 1. HARDWARE BRIDGE (Must live inside Router)
@@ -95,7 +96,6 @@ function App() {
 
       {/* THE APP: Wrap the entire operational core inside the Update context engine */}
       <UpdateProvider>
-        <BrowserRouter>
           {/* Inject Hardware logic inside the router context */}
           <NativeAppBridge />
           
@@ -123,6 +123,7 @@ function App() {
                   <Route path="/groups/:id" element={<GroupDetails />} />
                   <Route path="/settings" element={<SettingsPage />} />
                   <Route path="/feedback" element={<Feedback />} />
+                  <Route path="/reports" element={<ReportsDashboard />} />
                   <Route path="/403" element={<Error403 />} />
                   
                   {/* Catch-all for inside the app (keeps sidebar layout intact) */}
@@ -135,7 +136,6 @@ function App() {
               
             </Routes>
           </AuthProvider>
-        </BrowserRouter>
       </UpdateProvider>
     </>
   );

@@ -2,6 +2,7 @@ package com.patil.gbg.dto;
 
 import com.patil.gbg.enums.PaymentMode;
 import com.patil.gbg.enums.PaymentStatus;
+import com.patil.gbg.user.dto.UserDto;
 import lombok.Data;
 
 import java.math.BigDecimal;

@@ -1,18 +1,21 @@
 // src/components/settlement/SettleUpModal.jsx
-import React, { useState } from 'react';
-import { Modal, Button, Form, Alert } from 'react-bootstrap';
+import React, { useEffect, useState } from 'react';
+import { Modal, Button, Alert, Form } from 'react-bootstrap';
 import api from '../../services/api';
 
 const SettleUpModal = ({ show, onHide, friend, onSuccess }) => {
     const [loading, setLoading] = useState(false);
-    const [note, setNote] = useState('');
+    const [amount, setAmount] = useState('');
     const [error, setError] = useState(null);
     const [success, setSuccess] = useState(null);
+
+    useEffect(() => {
+        setAmount(friend?.amount?.toString() || '');
+    }, [friend]);
 
     if (!friend) return null;
 
     const resetState = () => {
-        setNote('');
         setError(null);
         setSuccess(null);
     };
@@ -23,16 +26,25 @@ const SettleUpModal = ({ show, onHide, friend, onSuccess }) => {
     };
 
     const handleSubmit = async () => {
+        const paymentAmount = Number(amount);
+        if (!friend.email) {
+            setError("The recipient's email address is unavailable.");
+            return;
+        }
+        if (!Number.isFinite(paymentAmount) || paymentAmount <= 0) {
+            setError('Enter a valid payment amount greater than zero.');
+            return;
+        }
+
         setLoading(true);
         setError(null);
         setSuccess(null);
 
         try {
             // Call Backend Initiate API
-            await api.post('/api/settle/initiate', {
-                payeeId: friend.userId,
-                mode: 'CASH',
-                note: note
+            await api.post('/api/settlements', {
+                receiverEmail: friend.email,
+                amount: paymentAmount
             });
 
             // Show success message inside modal
@@ -68,16 +80,28 @@ const SettleUpModal = ({ show, onHide, friend, onSuccess }) => {
 
                 {/* Avatar & Amount */}
                 <div className="mb-4">
-                    <div className="display-4 fw-bold text-body mb-1">₹{friend.amount}</div>
                     <p className="text-muted">
                         Paying <span className="fw-bold text-body">{friend.name}</span>
                     </p>
                 </div>
 
+                <Form.Group className="mb-4 text-start">
+                    <Form.Label className="small text-muted">Amount to pay</Form.Label>
+                    <Form.Control
+                        type="number"
+                        min="0.01"
+                        step="0.01"
+                        value={amount}
+                        onChange={(event) => setAmount(event.target.value)}
+                        className="bg-body"
+                        required
+                    />
+                </Form.Group>
+
                 {/* Info Alert */}
                 <Alert variant="info" className="text-start small">
                     <i className="bi bi-info-circle me-2"></i>
-                    Pay <strong>₹{friend.amount}</strong> via Cash or UPI app outside.
+                    Pay <strong>₹{amount || '0.00'}</strong> via Cash or UPI app outside.
                     Then click "I Paid" below. {friend.name} will get a notification to confirm.
                 </Alert>
 
@@ -106,18 +130,6 @@ const SettleUpModal = ({ show, onHide, friend, onSuccess }) => {
                         {error}
                     </Alert>
                 )}
-
-                {/* Optional Note */}
-                <Form.Group className="mb-3 text-start">
-                    <Form.Label className="small text-muted">Note (Optional)</Form.Label>
-                    <Form.Control
-                        type="text"
-                        placeholder="e.g. Paid at Starbucks via GPay"
-                        value={note}
-                        onChange={(e) => setNote(e.target.value)}
-                        className="bg-body border-0"
-                    />
-                </Form.Group>
 
                 <div className="d-grid gap-2">
                     <Button

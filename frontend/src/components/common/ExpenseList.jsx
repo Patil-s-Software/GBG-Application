@@ -1,94 +1,123 @@
-import React, { useState, useEffect } from 'react'; 
-// Added useEffect for resetting visible expense count when expense list updates
-import ExpenseItem from './ExpenseItem';
-import ExpenseDetailModal from './ExpenseDetailModal';
+import React from 'react';
 
-const ExpenseList = ({ expenses, initialVisible = 5 }) => { // Initialize visible count using prop for better reusability
-    const [selectedExpense, setSelectedExpense] = useState(null);
-    const [showModal, setShowModal] = useState(false);
+const getMainCategoryIcon = (category) => {
+    switch (category) {
+        case 'FOOD_AND_BEVERAGES': return 'bi-cup-hot-fill text-warning';
+        case 'HOUSING': return 'bi-house-door-fill text-primary';
+        case 'TRANSPORTATION': return 'bi-car-front-fill text-success';
+        case 'LIFESTYLE_AND_ENTERTAINMENT': return 'bi-controller text-info';
+        case 'HEALTH_AND_MEDICAL': return 'bi-heart-pulse-fill text-danger';
+        default: return 'bi-receipt text-secondary';
+    }
+};
 
-    // Controls how many expenses are visible (initially 5)
-    const [visibleCount, setVisibleCount] = useState(initialVisible);
-
-    // Reset pagination when expenses OR initialVisible changes
-    useEffect(() => {
-        setVisibleCount(initialVisible);
-    }, [expenses, initialVisible]);
-
-    if (!expenses || expenses.length === 0) {
+const ExpenseList = ({ expenses, onLoadMore, hasMore, loading, onEdit, onDelete, onView }) => {
+    
+    if (!Array.isArray(expenses) || expenses.length === 0) {
         return (
-            <div className="text-center py-5">
-                <div className="display-1 text-muted opacity-25 mb-3">💸</div>
-                <h5 className="text-muted">No expenses yet</h5>
-                <p className="small text-muted">Add an expense to get started!</p>
+            <div className="text-center py-5 bg-body-tertiary rounded border border-dashed animate-fade-in">
+                {loading ? (
+                    <div className="spinner-border text-primary" role="status">
+                        <span className="visually-hidden">Loading...</span>
+                    </div>
+                ) : (
+                    <>
+                        <i className="bi bi-receipt fs-1 text-muted opacity-50 mb-3 d-block"></i>
+                        <h6 className="fw-bold text-body-secondary">No expenses yet</h6>
+                        <p className="text-muted small">Add an expense to start tracking this group's spending.</p>
+                    </>
+                )}
             </div>
         );
     }
 
-    const handleViewClick = (expense) => {
-        setSelectedExpense(expense);
-        setShowModal(true);
-    };
-
-    const handleCloseModal = () => {
-        setShowModal(false);
-        setTimeout(() => setSelectedExpense(null), 200); // Wait for animation
-    };
-
-    // Increases visible items in increments of initialVisible.
-    // Math.min ensures we never exceed total expense length.
-    const handleLoadMore = () => {
-        setVisibleCount((prev) =>
-            Math.min(prev + initialVisible, expenses.length)
-        );
-    };
-
-    // Resets the list back to its initial visible state
-    const handleSeeFewer = () => {
-    setVisibleCount(initialVisible);
-    };
-
     return (
         <>
-            <div className="list-group list-group-flush">
-                {expenses.slice(0, visibleCount).map((expense) => (
-                    <ExpenseItem 
+            <div className="list-group list-group-flush shadow-sm rounded border bg-white animate-fade-in mb-3">
+                {expenses.map((expense) => (
+                    <div 
                         key={expense.id} 
-                        expense={expense} 
-                        onViewClick={handleViewClick} 
-                    />
+                        className="list-group-item p-3 d-flex justify-content-between align-items-center hover-shadow transition-all"
+                        onClick={() => onView && onView(expense.id)}
+                        style={{ cursor: 'pointer' }} 
+                    >
+                        
+                        {/* --- LEFT SIDE: Icon and Details --- */}
+                        <div className="d-flex align-items-center gap-3">
+                            <div className="rounded-circle bg-light border d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: '48px', height: '48px' }}>
+                                <i className={`bi fs-5 ${getMainCategoryIcon(expense.mainCategory)}`}></i>
+                            </div>
+                            <div>
+                                <h6 className="mb-1 fw-bold text-body-emphasis">{expense.description}</h6>
+                                <div className="d-flex align-items-center gap-2 flex-wrap">
+                                    <span className="badge bg-secondary-subtle text-secondary-emphasis rounded-pill fw-normal" style={{ fontSize: '0.7rem' }}>
+                                        {expense.subCategory?.replace(/_/g, ' ') || 'Misc'}
+                                    </span>
+                                    <small className="text-muted" style={{ fontSize: '0.75rem' }}>
+                                        Paid by <span className="fw-medium text-body">{expense.payerName || 'Someone'}</span>
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* --- RIGHT SIDE: Amount, Date, and Actions --- */}
+                        <div className="d-flex align-items-center gap-3">
+                            
+                            {/* Amount and Date */}
+                            <div className="text-end flex-shrink-0">
+                                <div className="fw-bold text-body-emphasis mb-1" style={{ fontSize: '1.1rem' }}>
+                                    ₹{Number(expense.amount).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+                                </div>
+                                <small className="text-muted" style={{ fontSize: '0.75rem' }}>
+                                    {new Date(expense.time || expense.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                                </small>
+                            </div>
+                            
+                            {/* Action Buttons */}
+                            <div className="d-flex flex-column gap-1 border-start ps-3 ms-1">
+                                <button 
+                                    className="btn btn-sm btn-light text-primary p-1 border-0 rounded" 
+                                    onClick={(e) => {
+                                        e.stopPropagation(); 
+                                        onEdit && onEdit(expense);
+                                    }}
+                                    title="Edit Expense"
+                                >
+                                    <i className="bi bi-pencil-square"></i>
+                                </button>
+                                <button 
+                                    className="btn btn-sm btn-light text-danger p-1 border-0 rounded" 
+                                    onClick={(e) => {
+                                        e.stopPropagation(); 
+                                        onDelete && onDelete(expense.id);
+                                    }}
+                                    title="Delete Expense"
+                                >
+                                    <i className="bi bi-trash"></i>
+                                </button>
+                            </div>
+
+                        </div>
+                    </div>
                 ))}
             </div>
-            {/* Load More / See Fewer Controls */}
-            <div className="text-center mt-3">
 
-                {/* Show Load More if more expenses are remaining */}
-                {visibleCount < expenses.length && (
-                    <button
-                        className="btn btn-outline-primary px-4 me-2"
-                        onClick={handleLoadMore}
+            {/* Load More Button */}
+            {hasMore && (
+                <div className="text-center mb-4">
+                    <button 
+                        className="btn btn-outline-primary btn-sm rounded-pill px-4 fw-medium"
+                        onClick={onLoadMore}
+                        disabled={loading}
                     >
-                        Load More
+                        {loading ? (
+                            <><span className="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Loading...</>
+                        ) : (
+                            'Load More'
+                        )}
                     </button>
-                )}
-
-                {/* Show See Fewer if more than initialVisible  are visible */}
-                {visibleCount > initialVisible && (
-                    <button
-                        className="btn btn-outline-secondary px-4"
-                        onClick={handleSeeFewer}
-                    >
-                        See Fewer
-                    </button>
-                )}
-
-            </div>
-
-            <ExpenseDetailModal 
-                show={showModal} 
-                onHide={handleCloseModal} 
-                expense={selectedExpense} 
-            />
+                </div>
+            )}
         </>
     );
 };
