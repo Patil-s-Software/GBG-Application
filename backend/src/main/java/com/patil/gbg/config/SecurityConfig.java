@@ -4,6 +4,7 @@ import com.patil.gbg.security.JwtFilter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -36,6 +37,7 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(Customizer.withDefaults())
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(
                                 "/auth/**",
                                 "/error", // 🚨 ADDED THIS LINE
@@ -63,7 +65,7 @@ public class SecurityConfig {
                 "http://localhost:3000",
                 "https://gbg-expense-tracker.pages.dev",
                 "https://gbgexpense.in",
-                 "https://frontend-two-indol-24.vercel.app/login",
+                "https://frontend-two-indol-24.vercel.app",
                 "https://www.gbgexpense.in"
         ));
 
