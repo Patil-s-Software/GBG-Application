@@ -63,6 +63,7 @@ public class SecurityConfig {
                 "http://localhost:3000",
                 "https://gbg-expense-tracker.pages.dev",
                 "https://gbgexpense.in",
+                 "https://frontend-two-indol-24.vercel.app/login",
                 "https://www.gbgexpense.in"
         ));
 
